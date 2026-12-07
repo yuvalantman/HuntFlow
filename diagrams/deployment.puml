@@ -1,0 +1,37 @@
+@startuml HuntFlow-Deployment
+title HuntFlow - Proposed Beta Deployment
+
+node "User Device" {
+  node "Browser" as Browser <<executionEnvironment>> {
+    artifact "Web UI" as UI
+  }
+}
+node "Assistant Device" {
+  node "AI Assistant / MCP Client" as Client <<executionEnvironment>>
+  node "Gmail MCP Runtime\n(optional Wave 3)" as Gmail <<executionEnvironment>> {
+    artifact "Third-party read-only\nGmail connector"
+  }
+}
+node "Proposed Application Host" as Host {
+  node "Python Application Runtime" as Runtime <<executionEnvironment>> {
+    artifact "HuntFlow application\nFastAPI + FastMCP endpoint\nOptional posting retrieval job" as App
+  }
+  node "Persistent Volume" {
+    artifact "SQLite database file" as DB
+  }
+}
+node "Approved Posting API\n(optional Wave 2)" as Source
+node "Gmail API\n(optional Wave 3)" as Mail
+
+Browser --> Runtime : HTTPS (web UI / API)
+Client --> Runtime : MCP over HTTPS\n(Wave 1: list stalled applications)
+App --> DB : SQLite file access
+Runtime --> Source : HTTPS (posting retrieval)
+Client --> Gmail : Local MCP (proposed)\nuser consent required
+Gmail --> Mail : HTTPS (read-only)
+
+note bottom of Host
+  One proposed configuration.
+  Hosting, frontend, and final MCP placement are open.
+end note
+@enduml

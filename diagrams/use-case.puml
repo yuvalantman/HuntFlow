@@ -1,0 +1,54 @@
+@startuml HuntFlow-UseCase
+title HuntFlow - Use Case Diagram
+left to right direction
+
+actor "Job Seeker" as User
+actor "AI Assistant" as AI
+actor "Job Source" as Source
+actor "Gmail MCP Server" as Gmail
+
+rectangle "HuntFlow" {
+  package "Wave 1 - Committed" {
+    usecase "Track Applications\n(create, view, edit, delete)" as Track
+    usecase "Change Application Status" as Status
+    usecase "Validate Transition" as Validate
+    usecase "Manage Deadlines and Reminders" as Deadlines
+    usecase "View Dashboard and Stalled Flags" as Dashboard
+    usecase "List Stalled Applications\n(read-only MCP)" as Stalled
+  }
+  package "Wave 2 - Optional" {
+    usecase "Manage Discovery Profile" as Profile
+    usecase "Find Matches and See Why" as Find
+    usecase "Track a Matched Posting" as Save
+    usecase "Retrieve Postings" as Retrieve
+    usecase "Receive Match Alert\n(if time allows)" as Alert
+    usecase "Search Matches\n(read-only MCP)" as Search
+  }
+  package "Wave 3 - Optional" {
+    usecase "Generate a Status Suggestion\nfrom Consented Email Data" as Suggest
+    usecase "Review Suggestion\n(confirm or dismiss)" as Review
+    usecase "Apply Confirmed Status" as Apply
+  }
+}
+
+User -- Track
+User -- Status
+User -- Deadlines
+User -- Dashboard
+User -- Profile
+User -- Find
+User -- Save
+User -- Alert
+User -- Review
+
+Stalled -- AI
+Search -- AI
+Retrieve -- Source
+Suggest -- AI
+
+AI -- Gmail : reads with consent\noutside HuntFlow
+Status ..> Validate : <<include>>
+Apply ..> Review : <<extend>>\n[user confirms]
+Apply ..> Validate : <<include>>
+
+@enduml
