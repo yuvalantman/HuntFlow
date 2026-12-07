@@ -3,52 +3,80 @@ title HuntFlow - Use Case Diagram
 left to right direction
 
 actor "Job Seeker" as User
-actor "AI Assistant" as AI
+actor "AI Assistant\n(MCP client)" as AI
 actor "Job Source" as Source
-actor "Gmail MCP Server" as Gmail
 
 rectangle "HuntFlow" {
   package "Wave 1 - Committed" {
-    usecase "Track Applications\n(create, view, edit, delete)" as Track
+    usecase "Manage Applications\n(create, view, edit, delete)" as Manage
     usecase "Change Application Status" as Status
     usecase "Validate Transition" as Validate
-    usecase "Manage Deadlines and Reminders" as Deadlines
-    usecase "View Dashboard and Stalled Flags" as Dashboard
-    usecase "List Stalled Applications\n(read-only MCP)" as Stalled
+    usecase "Check Duplicate" as Dup
+    usecase "Manage Deadlines\nand Reminders" as Deadlines
+    usecase "View Dashboard" as Dashboard
+    usecase "List Applications" as ListApps
+    usecase "List Stalled Applications" as Stalled
+    usecase "List Upcoming Deadlines\nand Reminders" as Upcoming
+    usecase "Add Application" as AddApp
   }
-  package "Wave 2 - Optional" {
-    usecase "Manage Discovery Profile" as Profile
-    usecase "Find Matches and See Why" as Find
-    usecase "Track a Matched Posting" as Save
+  package "Accounts (Wave 1)" {
+    usecase "Sign Up / Log In" as Login
+    usecase "Delete Account\nand All Data" as DeleteAcct
+    usecase "Manage MCP Token" as Token
+  }
+  package "Wave 2 - Stretch" {
+    usecase "Manage Profile" as Profile
     usecase "Retrieve Postings" as Retrieve
+    usecase "View Matches and Reasons" as Matches
+    usecase "Search Matches" as Search
+    usecase "Track a Posting" as TrackPost
     usecase "Receive Match Alert\n(if time allows)" as Alert
-    usecase "Search Matches\n(read-only MCP)" as Search
   }
-  package "Wave 3 - Optional" {
-    usecase "Generate a Status Suggestion\nfrom Consented Email Data" as Suggest
+  package "Wave 3 - Stretch" {
+    usecase "Submit Email Update" as Submit
     usecase "Review Suggestion\n(confirm or dismiss)" as Review
     usecase "Apply Confirmed Status" as Apply
   }
 }
 
-User -- Track
+User -- Login
+User -- DeleteAcct
+User -- Token
+User -- Manage
 User -- Status
 User -- Deadlines
 User -- Dashboard
 User -- Profile
-User -- Find
-User -- Save
+User -- Retrieve
+User -- Matches
+User -- TrackPost
 User -- Alert
 User -- Review
 
+ListApps -- AI
 Stalled -- AI
+Upcoming -- AI
+AddApp -- AI
 Search -- AI
+TrackPost -- AI
+Submit -- AI
 Retrieve -- Source
-Suggest -- AI
 
-AI -- Gmail : reads with consent\noutside HuntFlow
+Manage ..> Dup : <<include>>
+AddApp ..> Dup : <<include>>
+TrackPost ..> Dup : <<include>>
 Status ..> Validate : <<include>>
 Apply ..> Review : <<extend>>\n[user confirms]
 Apply ..> Validate : <<include>>
 
+note right of Submit
+  The assistant reads recent email through an
+  existing Gmail MCP server outside HuntFlow,
+  only when the user asks, and submits sender,
+  subject, snippet and time. Creates a pending
+  suggestion only; never changes status.
+end note
+
+note "AI use cases require the user's\npersonal MCP token and act only\non that user's data." as N1
+AI .. N1
 @enduml

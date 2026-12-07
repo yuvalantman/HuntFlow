@@ -1,10 +1,21 @@
 ---
-inclusion: manual
+inclusion: auto
+name: diagrams
+description: HuntFlow UML use case and deployment diagrams. Use when discussing actors, use cases, architecture, deployment, MCP placement or how components connect.
 ---
 
 # HuntFlow — Architecture Diagrams
 
-- [UML Use Case](../../diagrams/use-case.puml) shows the committed tracker and read-only MCP tool, optional job discovery, and optional Gmail suggestions. The job seeker confirms or dismisses suggestions.
-- [UML Deployment](../../diagrams/deployment.puml) shows a proposed beta deployment with the app and HuntFlow MCP endpoint in one runtime. The hosting provider, frontend framework, and final deployment topology are open. Optional job-source and Gmail connections are identified separately.
+Update a diagram in the same change as the code or steering it describes. Render from the workspace root: `plantuml -tsvg diagrams/*.puml`.
 
-Render from the workspace root with `plantuml -tsvg diagrams/use-case.puml diagrams/deployment.puml`.
+## Use case
+
+Actors, all Wave 1–3 use cases, and which ones the AI assistant reaches through MCP.
+
+#[[file:diagrams/use-case.puml]]
+
+## Deployment
+
+The local beta: one computer runs the browser, Kiro, the optional Gmail MCP server and the HuntFlow process with its SQLite file.
+
+#[[file:diagrams/deployment.puml]]

@@ -4,14 +4,35 @@ inclusion: always
 
 # HuntFlow — Development Conventions
 
-## Code and design
+## Code
 
-Use snake_case for Python modules, functions, and variables, PascalCase for classes, and test_ for test modules. Keep business rules in services. HTTP handlers and MCP tools validate input and delegate to services. For example, both manual creation and tracking a discovered posting should invoke the same duplicate check.
+- `snake_case` for modules, functions and variables; `PascalCase` for classes; `UPPER_SNAKE_CASE` for constants. Type hints on all public functions.
+- Layers: routers and MCP tools validate input and delegate; services own every business rule; models only persist. A rule implemented twice is a defect.
+- Services take the current `user_id` explicitly and filter every query by it.
+- Services raise domain exceptions (`NotFoundError`, `DuplicateApplicationError`, `InvalidTransitionError`, `ValidationError`). Routers map them to 404 / 409 / 422 with a plain message; MCP tools map them to a short tool error. Never expose stack traces or other users' data.
+- ruff must pass with no warnings before commit.
 
-Treat expected validation and conflict errors consistently at interface boundaries. Keep internal error details and personal data out of user-facing errors and logs. Define the API representation and framework-specific conventions when the stack is confirmed.
+```python
+# app/routers/applications.py — validate, delegate, render
+@router.post("/applications")
+def create(form: ApplicationCreate = Depends(ApplicationCreate.as_form),
+           user: User = Depends(current_user), db: Session = Depends(get_db)):
+    try:
+        app = applications.create(db, user.id, form)
+    except DuplicateApplicationError as e:
+        return render_form_error(form, str(e), status_code=409)
+    return redirect_to(app)
 
-## Tests and workflow
+# mcp_server/tools.py — same schema, same service, same rule
+@mcp.tool()
+def add_application(args: ApplicationCreate, ctx: Context) -> ApplicationOut:
+    user_id = authenticate(ctx)
+    return applications.create(get_session(), user_id, args)
+```
 
-Use synthetic or legally shareable samples for postings and email. Run tests and the demo without live dependencies. Test domain rules directly and cover normal interface paths, validation errors, and rejected actions. Coverage targets and tooling are open.
+## Workflow
 
-Use Kiro specs for feature work. Record EARS requirements and acceptance criteria, then trace requirement IDs through design, tasks, and tests. Plan a reusable Skill that turns a business rule into an EARS requirement, acceptance criteria, and a test skeleton. Plan Kiro hooks for tests, linting, and traceability updates. Confirm hook triggers and tooling during setup. Track work in Jira and coordinate in Discord.
+- Feature work goes through a Kiro spec: EARS requirements with IDs (e.g. `TRK-03`), acceptance criteria, design and tasks. Each test names the requirement ID it verifies. Steering holds only cross-cutting rules; feature details belong in specs.
+- Hooks: on save in `app/**` or `tests/**`, run `ruff check` and the related tests; a manual hook updates the requirement-to-test traceability summary.
+- Tasks and defects live in Jira; team discussion and shared documents in Discord.
+- Review all AI output before accepting it; record significant decisions and rejected proposals in `docs/ai-log/`.

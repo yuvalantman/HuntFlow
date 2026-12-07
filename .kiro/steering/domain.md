@@ -4,18 +4,23 @@ inclusion: always
 
 # HuntFlow — Domain Context
 
+## Ownership
+
+A **User** owns their applications, reminders, profile, posting matches, alerts, suggestions and MCP tokens. Every record belongs to exactly one user, and every rule below applies within that user's data only.
+
 ## Application tracker
 
-An application is a tracked opportunity. Use the same statuses in the UI, API, and tests: Saved, Applied, Interviewing, Offer, Rejected, and Withdrawn. Validate status changes in the service layer. Define and test the exact transition matrix in the tracker spec.
+An **Application** is a tracked opportunity: company, role, status, optional deadline, optional notes and optional `portal_url` (the employer's candidate-portal page, `http` or `https` only). Never store portal usernames or passwords.
 
-Reject duplicates for the same user, company, and role. Apply the same duplicate rule across entry points, including tracking a discovered posting. Decide normalization in the tracker spec.
+- **Statuses** — use exactly these names in the UI, API, MCP and tests: Saved, Applied, Interviewing, Offer, Rejected, Withdrawn. Status changes are validated in the service layer; the exact transition matrix is defined and tested in the tracker spec.
+- **Duplicates** — reject a second application with the same company and role for the same user. Every entry point uses the same check: the web form, `add_application` and `track_posting`. Normalization (case, whitespace) is decided in the tracker spec.
+- **Deadlines, reminders and stalled flags** are distinct. A deadline is set by the user; a follow-up reminder is a user-scheduled nudge; an application is stalled when it has had no qualifying update for the user's configured number of days. Defaults and qualifying updates are defined in the tracker spec.
+- The **dashboard** groups applications by status and shows stalled flags and upcoming deadlines and reminders.
 
-Keep application deadlines, follow-up reminders, and stalled flags distinct. A stalled flag indicates no update for a user-configurable period. Define qualifying updates, timing, and defaults in the tracker spec. Group the dashboard by status.
+## Discovery (Wave 2)
 
-## Discovery (optional Wave 2)
+A **Posting** comes from the single approved job source. Score it deterministically against the profile's skills, locations and seniority; filter out excluded companies before scoring. Every score shows a plain-language reason, such as "Matched three skills and a preferred location." Weights and scale are defined in the discovery spec. Tracking a posting creates a Saved application through the normal duplicate check. Alerts, if built, fire only above the user's threshold and at most once per user and posting.
 
-A posting comes from the approved job source. Match it deterministically against profile skills, locations, and seniority, with excluded companies filtered out before recommendations. Show a plain-language reason, such as “Matched three skills and a preferred location.” Record scoring weights and scale in the discovery spec. If alerts are implemented, notify only above the user's threshold and at most once per user and posting.
+## Email suggestions (Wave 3)
 
-## Email suggestions (optional Wave 3)
-
-Match recent messages to tracked applications using company name and sender domain. Rules classify interview invitations, rejections, offers, or unrelated messages. Create a suggestion only when there is a relevant match. The user confirms or dismisses the suggestion. Apply confirmed changes through existing status validation. Follow [the data retention rules](constraints.md).
+An **email update** is the sender address, subject, a short snippet and the received time, passed by the assistant. HuntFlow matches it to one of the user's applications by company name and sender domain, and classifies it with rules as interview invitation, rejection, offer or unrelated. A relevant match creates a **Suggestion**. The user confirms or dismisses it; a confirmed suggestion goes through normal status validation. Data rules: `constraints.md` and `integrations.md`.

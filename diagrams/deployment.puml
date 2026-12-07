@@ -1,37 +1,33 @@
 @startuml HuntFlow-Deployment
-title HuntFlow - Proposed Beta Deployment
+title HuntFlow - Beta Deployment (local)
 
-node "User Device" {
-  node "Browser" as Browser <<executionEnvironment>> {
-    artifact "Web UI" as UI
+node "User's Computer" as PC <<device>> {
+  node "Web Browser" as Browser <<executionEnvironment>> {
+    artifact "HuntFlow pages\n(HTML + HTMX)" as UI
   }
+  node "Kiro" as Kiro <<executionEnvironment>> {
+    artifact "AI assistant\n(MCP client)" as Client
+  }
+  node "Gmail MCP Server\n(third-party, optional Wave 3)" as GmailMCP <<executionEnvironment>>
+  node "Python 3.12 Runtime" as Runtime <<executionEnvironment>> {
+    artifact "HuntFlow app (FastAPI)\nweb UI + /mcp (FastMCP)\njob retrieval (Wave 2)" as App
+  }
+  database "huntflow.db\n(SQLite file)" as DB
 }
-node "Assistant Device" {
-  node "AI Assistant / MCP Client" as Client <<executionEnvironment>>
-  node "Gmail MCP Runtime\n(optional Wave 3)" as Gmail <<executionEnvironment>> {
-    artifact "Third-party read-only\nGmail connector"
-  }
-}
-node "Proposed Application Host" as Host {
-  node "Python Application Runtime" as Runtime <<executionEnvironment>> {
-    artifact "HuntFlow application\nFastAPI + FastMCP endpoint\nOptional posting retrieval job" as App
-  }
-  node "Persistent Volume" {
-    artifact "SQLite database file" as DB
-  }
-}
-node "Approved Posting API\n(optional Wave 2)" as Source
-node "Gmail API\n(optional Wave 3)" as Mail
 
-Browser --> Runtime : HTTPS (web UI / API)
-Client --> Runtime : MCP over HTTPS\n(Wave 1: list stalled applications)
-App --> DB : SQLite file access
-Runtime --> Source : HTTPS (posting retrieval)
-Client --> Gmail : Local MCP (proposed)\nuser consent required
-Gmail --> Mail : HTTPS (read-only)
+node "Job Source API\n(optional Wave 2)" as Source <<external system>>
+node "Gmail API\n(optional Wave 3)" as Mail <<external system>>
 
-note bottom of Host
-  One proposed configuration.
-  Hosting, frontend, and final MCP placement are open.
+Browser --> Runtime : HTTP localhost\nsession cookie
+Client --> Runtime : MCP Streamable HTTP localhost\nBearer personal token
+App --> DB : SQLAlchemy
+Runtime --> Source : HTTPS\nread postings
+Client --> GmailMCP : MCP\nuser consent
+GmailMCP --> Mail : HTTPS, OAuth\nread-only
+
+note bottom of PC
+  Beta runs locally for the demo and for reviewers.
+  Any hosted deployment must use HTTPS.
+  HuntFlow never connects to Gmail.
 end note
 @enduml
