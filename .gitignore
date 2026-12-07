@@ -224,3 +224,6 @@ __marimo__/
 
 # Course instructions (local reference only, not committed)
 docs/course/
+
+# macOS Finder metadata
+.DS_Store
