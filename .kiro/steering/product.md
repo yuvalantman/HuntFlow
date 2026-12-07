@@ -18,6 +18,8 @@ HuntFlow has no built-in chat and calls no language model. AI features run only 
 | 2 — Stretch | Profile (skills, locations, seniority, excluded companies). Postings from one permitted source, rule-based scores with plain-language reasons, one-click tracking, MCP match search and tracking. If time allows: scheduled retrieval and in-app alerts above the user's threshold, never repeated for the same posting. |
 | 3 — Stretch, after Waves 1–2 | With consent, the assistant passes details of recent emails it read through a Gmail MCP server to HuntFlow, which suggests a status change for the user to confirm or dismiss. |
 
+Wave 1 deliberately extends the proposal, which committed one read-only MCP tool, with accounts and the further MCP tools listed in `tech.md` (team decision, 7 Dec 2026; rationale in `docs/ai-log/2026-12-07-steering-decisions.md`).
+
 Accounts keep each user's data separate. They are not multi-user collaboration: there is no sharing between users.
 
 ## Out of scope

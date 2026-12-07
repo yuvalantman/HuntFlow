@@ -33,7 +33,7 @@ The beta runs locally: one Python process on `localhost` serves the web UI and `
 | `track_posting(posting_id)` | 2 | create |
 | `submit_email_update(sender_email, subject, snippet, received_at)` — creates a pending suggestion | 3 | create |
 
-Every tool authenticates the token, validates arguments with a Pydantic schema, calls a service, and returns only the token owner's data. Errors are short and contain no internal details. No tool edits, deletes, changes status or triggers job retrieval (see `constraints.md`).
+Every tool authenticates the token, validates arguments with a Pydantic schema, calls a service, and returns only the token owner's data. Errors are short and contain no internal details. No tool edits, deletes, changes status or triggers job retrieval. Create tools require the user's approval in the client; the documented Kiro configuration auto-approves read tools only (see `constraints.md`).
 
 ## Dependencies and licences
 

@@ -16,6 +16,7 @@ fileMatchPattern: ["tests/**", "**/conftest.py"]
 - User A cannot read, change or delete user B's records through the web UI or MCP (expect "not found").
 - MCP rejects a missing, wrong or revoked token, and invalid arguments, without leaking data.
 - No MCP tool can edit, delete or change status.
+- The documented MCP client configuration auto-approves read tools only, never `add_application`, `track_posting` or `submit_email_update`.
 - Invalid status transitions and duplicates are rejected on every entry point (web form, `add_application`, `track_posting`).
 - An email update never changes status without a confirmed suggestion.
 - Unsafe `portal_url` values (e.g. `javascript:`) are rejected; text containing HTML or instructions is stored and shown as plain text.

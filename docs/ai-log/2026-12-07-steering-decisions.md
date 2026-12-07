@@ -27,3 +27,11 @@ Claude Code session (Kiro workspace). Claude reviewed the first steering draft a
 - Use case diagram: invalid actor-to-actor association `AI -- Gmail` removed; "Check Duplicate" include and account use cases added.
 - Deployment diagram: `<<device>>` stereotypes, MCP authentication and local placement shown.
 - Claude added an unrequested branch/commit-message rule while applying the changes; it was removed before review because it had not been approved.
+
+## Peer review of the submission zip (Codex, run by a teammate)
+
+| Finding | Verdict | Action |
+| --- | --- | --- |
+| `#[[file:...]]` paths in `diagrams.md` should be `../../diagrams/...` | Rejected. Kiro docs: workspace steering paths "resolve from the workspace root". The suggested paths would point outside the project. | None. |
+| Wave 1 exceeds the proposal (accounts, extra MCP tools) without saying so; MCP creates lack user approval | Accepted. The earlier draft had also dropped the old rule that MCP writes need user approval. | `product.md` records the scope change; `constraints.md`, `tech.md` and `testing.md` require client approval for create tools (read tools only may be auto-approved). |
+| "Manage Applications" `<<include>>` Check Duplicate implies the check on view and delete | Accepted. | Split into Add (shared by Job Seeker and AI), Edit and View/Delete; only Add, Edit and Track a Posting include Check Duplicate. |

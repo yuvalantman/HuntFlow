@@ -18,6 +18,7 @@ These rules hold on every path: web UI, background jobs and MCP. We make no lega
 - Every query is filtered by the authenticated user's id. A user can never read, change or detect another user's data; return "not found" rather than "forbidden" for other users' records.
 - MCP access uses a personal access token the user creates in the UI: shown once, stored hashed, revocable. Each MCP call acts only on the token owner's data.
 - MCP tools may read and create records; they never edit, delete or change status. This limits the damage if untrusted content misleads an assistant.
+- Create tools run only after the user approves the call in their MCP client. Only read tools may be auto-approved, and each create tool's description tells the assistant to show the user the exact details before calling it.
 
 ## Personal data
 

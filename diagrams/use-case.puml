@@ -8,7 +8,9 @@ actor "Job Source" as Source
 
 rectangle "HuntFlow" {
   package "Wave 1 - Committed" {
-    usecase "Manage Applications\n(create, view, edit, delete)" as Manage
+    usecase "Add Application" as AddApp
+    usecase "Edit Application" as EditApp
+    usecase "View and Delete\nApplications" as ViewDel
     usecase "Change Application Status" as Status
     usecase "Validate Transition" as Validate
     usecase "Check Duplicate" as Dup
@@ -17,7 +19,6 @@ rectangle "HuntFlow" {
     usecase "List Applications" as ListApps
     usecase "List Stalled Applications" as Stalled
     usecase "List Upcoming Deadlines\nand Reminders" as Upcoming
-    usecase "Add Application" as AddApp
   }
   package "Accounts (Wave 1)" {
     usecase "Sign Up / Log In" as Login
@@ -42,7 +43,9 @@ rectangle "HuntFlow" {
 User -- Login
 User -- DeleteAcct
 User -- Token
-User -- Manage
+User -- AddApp
+User -- EditApp
+User -- ViewDel
 User -- Status
 User -- Deadlines
 User -- Dashboard
@@ -62,7 +65,7 @@ TrackPost -- AI
 Submit -- AI
 Retrieve -- Source
 
-Manage ..> Dup : <<include>>
+EditApp ..> Dup : <<include>>
 AddApp ..> Dup : <<include>>
 TrackPost ..> Dup : <<include>>
 Status ..> Validate : <<include>>
@@ -77,6 +80,6 @@ note right of Submit
   suggestion only; never changes status.
 end note
 
-note "AI use cases require the user's\npersonal MCP token and act only\non that user's data." as N1
+note "AI use cases require the user's\npersonal MCP token and act only\non that user's data. Create use cases\nrun only after the user approves\nthe call in the MCP client." as N1
 AI .. N1
 @enduml
