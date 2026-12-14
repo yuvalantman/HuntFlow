@@ -15,13 +15,14 @@ rectangle "HuntFlow" {
     usecase "Validate Transition" as Validate
     usecase "Check Duplicate" as Dup
     usecase "Manage Deadlines\nand Reminders" as Deadlines
+    usecase "Set Stalled Threshold" as Threshold
     usecase "View Dashboard" as Dashboard
     usecase "List Applications" as ListApps
     usecase "List Stalled Applications" as Stalled
     usecase "List Upcoming Deadlines\nand Reminders" as Upcoming
   }
   package "Accounts (Wave 1)" {
-    usecase "Sign Up / Log In" as Login
+    usecase "Sign Up / Log In\n/ Log Out" as Login
     usecase "Delete Account\nand All Data" as DeleteAcct
     usecase "Manage MCP Token" as Token
   }
@@ -48,6 +49,7 @@ User -- EditApp
 User -- ViewDel
 User -- Status
 User -- Deadlines
+User -- Threshold
 User -- Dashboard
 User -- Profile
 User -- Retrieve
