@@ -29,7 +29,8 @@ flowchart LR
   end
   subgraph HuntFlow process
     direction TB
-    MW[Middleware<br/>host check, session, CSRF, error mapping]
+    MW[Web middleware<br/>host check, session, CSRF, error mapping]
+    G[MCP guard<br/>host + Origin check, Bearer token verifier]
     R[routers/<br/>HTTP adapters]
     T[mcp_server/<br/>tool adapters]
     S[services/<br/>business rules]
@@ -40,12 +41,13 @@ flowchart LR
   end
   DB[(SQLite<br/>huntflow.db)]
   B -- "HTTP + session cookie" --> MW
-  K -- "MCP Streamable HTTP + Bearer" --> T
+  K -- "MCP Streamable HTTP + Bearer" --> G
   MW --> R
+  G --> T
   R --> S
   T --> S
   R --> A
-  T --> A
+  G --> A
   S --> M
   A --> M
   M --> DB
@@ -58,10 +60,10 @@ flowchart LR
 
 | Component | Responsibility | May depend on | Must not |
 | --- | --- | --- | --- |
-| `app/main.py` | Create app, register middleware, routers, mount `/mcp`, initialise DB | everything | contain rules |
+| `app/main.py` | Create app (passing the MCP lifespan, §8), register middleware, routers, mount `/mcp` | everything | contain rules |
 | `app/routers/` | Parse form/query input into schemas, call a service, render a template, map domain errors to 404/409/422 | `services`, `auth`, `schemas` | import models or run queries; hold rules |
-| `mcp_server/` | FastMCP tool definitions: authenticate token, validate arguments with the same schemas, call a service, map errors to short tool errors | `services`, `auth`, `schemas` | contain rules; expose edit/delete/status tools |
-| `app/services/` | Every business rule: duplicates, transitions, dates, stalled, deletion, suggestions, scoring | `models`, `schemas`, `clock` | import FastAPI, FastMCP or templates |
+| `mcp_server/` | FastMCP server: token verifier (§6.1), tool definitions that validate arguments with the same schemas, call a service and map errors to short tool errors | `services`, `auth`, `schemas` | contain rules; expose edit/delete/status tools |
+| `app/services/` | Every business rule: duplicates, transitions, dates, stalled, dashboard grouping, deletion, suggestions, scoring | `models`, `schemas`, `clock` | import FastAPI, FastMCP or templates |
 | `app/auth/` | argon2 hashing, session issue/validate/destroy, CSRF token, MCP token issue/verify/revoke, `current_user` dependency | `models` | know about applications |
 | `app/models/` | SQLAlchemy 2.x mapped classes and constraints | none | contain rules |
 | `app/schemas/` | Pydantic types shared by routers and tools; field validators for formats (dates, URL, limits) | none | touch the database |
@@ -85,6 +87,8 @@ flowchart TB
   models --> db[(SQLite)]
 ```
 
+Screens, navigation and the dashboard wireframe are in the [dashboard design](../../.kiro/specs/dashboard/design.md#screens-and-navigation).
+
 ## 3. Shared design mechanisms
 
 ### 3.1 Request flow and error mapping
@@ -97,8 +101,19 @@ All entry points use the same exceptions (from `conventions.md`). One mapping ta
 | `DuplicateApplicationError` | 409, "You already track {role} at {company}." | duplicate tool error (MCP-06.3) |
 | `InvalidTransitionError(current, requested)` | 409, names both statuses (TRK-04.6) | not reachable (no status tool) |
 | `NotFoundError` | 404 page, identical for absent and foreign (ACC-04.3) | "not found" tool error |
-| `AuthenticationError` | redirect to sign-in (ACC-02.4) | tool error, no private data (MCP-02.2) |
+| `AuthenticationError` | redirect to sign-in (ACC-02.4) | HTTP 401 from the token verifier before any tool runs, no private data (MCP-02.2) |
 | any other exception | 500 page, plain-language, no trace (ACC-NFR-02.3) | "internal error", no detail |
+
+Missing, invalid or revoked MCP tokens never reach a tool: the token verifier rejects them with HTTP 401 at the `/mcp` layer (§6.1), so no tool code or service runs (MCP-02.2, 02.4).
+
+**Middleware order.** Starlette runs the middleware added last first, so `app/main.py` adds them in reverse of the order a request meets them. A request passes through:
+
+1. `HostCheckMiddleware` — rejects a `Host` other than `localhost:<port>` or `127.0.0.1:<port>` with 400 (DNS rebinding, §6). It applies to every path, `/mcp` included. Tests configure `testserver` as an allowed host through settings, never by disabling the check.
+2. `ErrorPageMiddleware` — turns any unhandled exception into the plain-language 500 page with no trace (ACC-NFR-02.3). It sits outside the session and CSRF layers so their failures are also caught.
+3. `SessionMiddleware` (HuntFlow's own, not Starlette's signed-cookie one) — loads the server-side session from the cookie for web paths; skipped for `/mcp` (ACC-04.5).
+4. `CsrfMiddleware` — non-GET/HEAD/OPTIONS web requests only; skipped for `/mcp` (D-03).
+
+The `/mcp` mount adds its own `Origin` check inside FastMCP's ASGI app (§6.1).
 
 ### 3.2 Time
 
@@ -116,6 +131,7 @@ Two notions of time, both from `Clock`, so every entry point agrees (TRK-05.7, T
 | Portal URL (TRK-07) | `schemas` validator | `urllib.parse.urlsplit`; scheme in `{http, https}`, non-empty hostname, no username/password, max 2048 characters. |
 | Account input (DEC-01) | `schemas` validator | email trimmed, lower-cased, matched against a conservative regex plus `email-validator` syntax check without DNS lookups; password 12–128 characters, not trimmed. |
 | Limits (DEC-06) | `schemas` | `limit` 1–100 required; `days` 1–365 default 7; `min_days` 1–365. |
+| Notes length (design limit) | `schemas` | Notes are plain text up to 5000 characters. This is a design bound, not a requirement: it keeps pages and tool results small. Longer notes fail validation under TRK-01.3 / MCP-02.3 with the field named. |
 
 ### 3.4 Atomicity and duplicates
 
@@ -161,7 +177,6 @@ erDiagram
     text label
     utc created_at
     utc revoked_at "null = active"
-    utc last_used_at
   }
   USER_SETTINGS {
     int user_id PK,FK
@@ -242,64 +257,181 @@ erDiagram
 
 `company_norm` and `role_norm` are written by the service from `normalize_text()` on every create/edit; they are never accepted from input. The inactivity clock is `status_changed_at`, set on creation and on an actual status change only (TRK-04.4, DEC-05). Wave 2 profile lists use JSON columns because they are read and written as a whole and never queried by element.
 
+`mcp_tokens` deliberately has no `last_used_at`. Recording it would make every read tool call write a stored record, which MCP-02.6 forbids, and no requirement asks for it (ACC-NFR-02.1). Token verification is a pure lookup.
+
 ### 4.3 Schema management
 
-Alembic owns the schema. The first migration creates Wave 1 tables; Wave 2 and 3 tables arrive in later migrations, so a Wave 1-only beta never carries unused tables. `alembic upgrade head` runs at startup in the local beta.
+Alembic owns the schema. The first migration creates Wave 1 tables; Wave 2 and 3 tables arrive in later migrations, so a Wave 1-only beta never carries unused tables. The application's own lifespan runs `alembic upgrade head` at startup, so a reviewer never runs migrations by hand (§8). That lifespan is combined with the MCP lifespan, not replaced by it.
 
 ## 5. Class design
 
+Wave 1 classes. Services are Python modules of functions; they are drawn as classes with the `service` stereotype so their operations, parameters and dependencies are visible. `+` is public, `-` private to the module. `db` is a SQLAlchemy `Session` in every operation.
+
 ```mermaid
 classDiagram
-  class User { id; email_norm; password_hash }
-  class Application {
-    id; company; role; status; notes
-    portal_url; deadline; reminder_date
-    created_at; status_changed_at
+  direction LR
+
+  class User {
+    <<entity>>
+    +int id
+    +str email_norm
+    -str password_hash
+    +datetime created_at
   }
-  class WebSession { id_hash; csrf_token; expires_at }
-  class McpToken { id; token_hash; label; revoked_at }
-  class UserSettings { stalled_days }
-  User "1" --> "*" Application
-  User "1" --> "*" WebSession
-  User "1" --> "*" McpToken
-  User "1" --> "1" UserSettings
+  class Application {
+    <<entity>>
+    +int id
+    +int user_id
+    +str company
+    +str role
+    -str company_norm
+    -str role_norm
+    +Status status
+    +str notes [0..1]
+    +str portal_url [0..1]
+    +date deadline [0..1]
+    +date reminder_date [0..1]
+    +datetime created_at
+    +datetime status_changed_at
+  }
+  class WebSession {
+    <<entity>>
+    -str id_hash
+    +int user_id
+    -str csrf_token
+    +datetime created_at
+    +datetime expires_at
+  }
+  class McpToken {
+    <<entity>>
+    +int id
+    +int user_id
+    -str token_hash
+    +str label
+    +datetime created_at
+    +datetime revoked_at [0..1]
+  }
+  class UserSettings {
+    <<entity>>
+    +int user_id
+    +int stalled_days = 14
+  }
+  class Status {
+    <<enumeration>>
+    Saved
+    Applied
+    Interviewing
+    Offer
+    Rejected
+    Withdrawn
+  }
+  User "1" *-- "0..*" Application : owns
+  User "1" *-- "0..*" WebSession : has
+  User "1" *-- "0..*" McpToken : has
+  User "1" *-- "1" UserSettings : has
+  Application --> Status
 
   class ApplicationService {
-    create(db, user_id, data) Application
-    update(db, user_id, app_id, data) Application
-    change_status(db, user_id, app_id, new_status) Application
-    delete(db, user_id, app_id)
-    list(db, user_id, status, company, limit) list
-    get(db, user_id, app_id) Application
+    <<service>>
+    +create(db, user_id: int, data: ApplicationCreate) Application
+    +update(db, user_id: int, app_id: int, data: ApplicationUpdate) Application
+    +change_status(db, user_id: int, app_id: int, new_status: Status) Application
+    +delete(db, user_id: int, app_id: int) None
+    +get(db, user_id: int, app_id: int) Application
+    +list_applications(db, user_id: int, status: Status, company: str, limit: int) list~Application~
   }
   class TransitionRules {
-    ALLOWED: dict
-    check(current, requested)
+    <<service>>
+    +ALLOWED: dict~Status, frozenset~
+    +check(current: Status, requested: Status) None
   }
   class DateViews {
-    upcoming(db, user_id, days) list
-    overdue(db, user_id) list
+    <<service>>
+    +upcoming(db, user_id: int, days: int, clock: Clock) list~DueItem~
+    +overdue(db, user_id: int, clock: Clock) list~DueItem~
+    +classify(apps: list~Application~, today: date, days: int) DueSplit
+    +clear_reminder(db, user_id: int, app_id: int) None
   }
   class StalledService {
-    list_stalled(db, user_id, min_days) list
-    set_threshold(db, user_id, days)
+    <<service>>
+    +list_stalled(db, user_id: int, min_days: int, clock: Clock) list~StalledItem~
+    +stalled_among(apps: list~Application~, min_days: int, now: datetime) set~int~
+    +set_threshold(db, user_id: int, days: int) None
+  }
+  class DashboardService {
+    <<service>>
+    +build(db, user_id: int, clock: Clock) DashboardView
   }
   class AccountService {
-    register(db, email, password)
-    authenticate(db, email, password) User
-    delete_account(db, user_id)
+    <<service>>
+    +register(db, email: str, password: str) RegistrationResult
+    +authenticate(db, email: str, password: str) User
+    +delete_account(db, user_id: int) None
+  }
+  class SessionService {
+    <<service>>
+    +issue(db, user_id: int) tuple~str, str~
+    +validate(db, raw_id: str) WebSession
+    +destroy(db, raw_id: str) None
+    +destroy_all(db, user_id: int) None
   }
   class TokenService {
-    issue(db, user_id, label) secret
-    verify(db, secret) User
-    revoke(db, user_id, token_id)
+    <<service>>
+    +issue(db, user_id: int, label: str) str
+    +verify(db, secret: str) int
+    +revoke(db, user_id: int, token_id: int) None
+    +list_tokens(db, user_id: int) list~McpToken~
   }
-  class Clock { now_utc(); today_local() }
-  ApplicationService ..> TransitionRules
-  ApplicationService ..> Clock
-  DateViews ..> Clock
-  StalledService ..> Clock
+  class Clock {
+    <<interface>>
+    +now_utc() datetime
+    +today_local() date
+  }
+  class SystemClock
+  class FixedClock
+  Clock <|.. SystemClock
+  Clock <|.. FixedClock
+
+  class DomainError {
+    <<exception>>
+  }
+  class ValidationError {
+    <<exception>>
+    +str field
+    +str message
+  }
+  class DuplicateApplicationError {
+    <<exception>>
+  }
+  class InvalidTransitionError {
+    <<exception>>
+    +Status current
+    +Status requested
+  }
+  class NotFoundError {
+    <<exception>>
+  }
+  class AuthenticationError {
+    <<exception>>
+  }
+  DomainError <|-- ValidationError
+  DomainError <|-- DuplicateApplicationError
+  DomainError <|-- InvalidTransitionError
+  DomainError <|-- NotFoundError
+  DomainError <|-- AuthenticationError
+
+  ApplicationService ..> TransitionRules : uses
+  ApplicationService ..> Clock : uses
+  ApplicationService ..> Application : writes
+  DashboardService ..> DateViews : uses
+  DashboardService ..> StalledService : uses
+  DateViews ..> Clock : uses
+  StalledService ..> Clock : uses
+  AccountService ..> SessionService : destroy_all
+  ApplicationService ..> DomainError : raises
 ```
+
+`DateViews.classify` and `StalledService.stalled_among` are pure functions over already-loaded rows. The single-application and MCP paths call `upcoming`, `overdue` and `list_stalled`, which load rows and then delegate to them; the dashboard loads rows once and calls the pure functions directly (D-13), so both paths share one rule (TRK-05.7, TRK-06.7).
 
 `TransitionRules.ALLOWED` is the single encoding of the DEC-02 matrix:
 
@@ -339,19 +471,26 @@ stateDiagram-v2
 | Threat | Control | Requirement |
 | --- | --- | --- |
 | Password theft from DB | argon2id via `pwdlib`; no plaintext anywhere | ACC-NFR-01.1 |
-| Session theft/fixation | 32-byte random id, only SHA-256 stored; cookie `HttpOnly`, `SameSite=Lax`, `Secure` when HTTPS; new id issued at login; deleted at logout and on account deletion; 14-day absolute expiry | ACC-NFR-01.2–01.4, ACC-02.5 |
-| Cross-site request forgery | **Decision D-03**: synchronizer token per session (hidden field / `hx-headers`) **plus** `Origin`/`Referer` check on every non-GET request; GET never changes state | ACC-NFR-01.5, 01.6, DEC-13 |
-| Account enumeration | identical response for new and existing email at registration; identical error for unknown email and wrong password; password verify runs against a dummy hash when the user is absent, to equalise timing | ACC-01.4, ACC-02.3 |
+| Session theft/fixation | 32-byte random id, only SHA-256 stored; cookie `HttpOnly`, `SameSite=Lax`, `Secure` when HTTPS; new id issued at login; deleted at logout and on account deletion; 14-day absolute expiry (D-16) | ACC-NFR-01.2–01.4, ACC-02.5 |
+| Cross-site request forgery | **Decision D-03**: synchronizer token per session (hidden field / `hx-headers`) **plus** `Origin`/`Referer` check on every non-GET request against the allowed origins `http://localhost:<port>` and `http://127.0.0.1:<port>`; GET never changes state | ACC-NFR-01.5, 01.6, DEC-13 |
+| Account enumeration | identical response for new and existing email at registration; identical error for unknown email and wrong password; password verify runs against a dummy hash (built once at startup with `PasswordHash.recommended()`) when the user is absent, to equalise timing | ACC-01.4, ACC-02.3 |
 | Cross-user access (IDOR) | service signatures require `user_id`; all queries `WHERE user_id = :uid`; foreign id → `NotFoundError` | ACC-04 |
-| Token leakage | `hf_` + 32 random bytes, shown once, SHA-256 stored (high-entropy secret, so a slow hash adds nothing); never logged | MCP-01.2, MCP-NFR-01.1 |
+| Token leakage | `hf_` + 32 random bytes, shown once, SHA-256 stored (high-entropy secret, so a slow hash adds nothing); never logged; never committed (the Kiro config reads it from an environment variable, §8) | MCP-01.2, MCP-NFR-01.1 |
 | Misled assistant (prompt injection through stored text) | no MCP edit/delete/status/retrieval tool; create tools only create; output is data only; client approval on creates | MCP-02.5–02.9 |
 | XSS | Jinja2 autoescape, no `\|safe`; portal URLs restricted to http/https; `Content-Security-Policy: default-src 'self'`; HTMX served locally | TRK-NFR-02, TRK-07 |
 | Browser reaches the local server from a hostile page (DNS rebinding) | bind `127.0.0.1`; middleware rejects requests whose `Host` is not `localhost`/`127.0.0.1`; `/mcp` also checks `Origin` when present | `tech.md` deployment |
 | SQL injection | SQLAlchemy parameterized queries only; no string-built SQL | `tech.md` |
 | PII in logs | structured logger with a redaction filter for `password`, `token`, `authorization`, `cookie`, `email`; error pages carry no internals | ACC-NFR-02.2 |
-| Brute-force login | in-memory throttle: 5 failures per email+IP per 5 minutes, then a 429 with a plain message (added design detail, not a stated requirement; revisit if the team wants it out of scope) | — |
+| Password guessing | argon2id makes each guess slow; the server listens on loopback only, so an attacker must already be on the machine. Login throttling was considered and **not adopted** for the local beta (no requirement asks for it, and it would add an untested 429 path next to ACC-02.3); it is listed for any hosted deployment (R-12) | ACC-NFR-01.1 |
 
 `/mcp` never accepts the session cookie, and web routes never accept a Bearer token, so the two authentication channels cannot be confused (ACC-04.5). The CSRF check therefore does not apply to `/mcp`.
+
+### 6.1 MCP authentication and request guard
+
+- **Token verifier.** `mcp_server/auth.py` defines `HuntFlowTokenVerifier`, a subclass of FastMCP's `TokenVerifier`, passed as `FastMCP(auth=...)`. Its `verify_token(token)` calls `TokenService.verify` (SHA-256 lookup of an unrevoked row, no write) and returns an `AccessToken` carrying the owner's `user_id` in its claims, or `None`. FastMCP then answers 401 before any tool runs, which makes MCP-02.2 and 02.4 structural rather than a call each tool must remember. Tools read the owner with `get_access_token()`.
+- **Fallback.** If the T-20 spike shows the verifier cannot carry `user_id`, tools call `authenticate()` first, which reads the header with `get_http_headers(include={"authorization"})`. FastMCP strips `authorization` from `get_http_headers()` unless asked by name, so the plain call would always see "no token".
+- **Origin and Host.** The MCP specification requires Streamable HTTP servers to validate `Origin` against DNS rebinding. `HostCheckMiddleware` (§3.1) covers `Host`; the `/mcp` guard rejects any `Origin` header that is present and not one of the allowed local origins. A non-browser client is not expected to send a foreign `Origin`; the T-20 spike records what Kiro actually sends.
+- **stdio fallback (D-08).** Over stdio there are no HTTP headers, so the stdio entry point reads the token from the `HUNTFLOW_TOKEN` environment variable and verifies it through the same `TokenService` on every call, so a revoked token stops working immediately (MCP-01.4).
 
 ## 7. Key interactions
 
@@ -361,22 +500,25 @@ stateDiagram-v2
 sequenceDiagram
   actor U as Job Seeker
   participant K as Kiro (MCP client)
-  participant T as mcp_server.add_application
+  participant G as /mcp guard (Origin check + token verifier)
   participant A as auth.TokenService
+  participant T as mcp_server.add_application
   participant S as ApplicationService
   participant D as SQLite
   U->>K: "Track Backend Developer at Acme"
-  K->>U: show exact arguments, ask approval
+  K->>U: show exact arguments, ask approval (ask rule, §8)
   U-->>K: approve
-  K->>T: add_application(company, role, status?) + Bearer token
-  T->>A: verify(token)
-  alt token missing / revoked
-    A-->>T: AuthenticationError
-    T-->>K: tool error (no data)
+  K->>G: POST /mcp tools/call add_application + Bearer token
+  G->>A: verify(token)
+  alt token missing / invalid / revoked
+    A-->>G: None
+    G-->>K: HTTP 401, no tool runs
   else valid
-    A-->>T: user_id
+    A-->>G: user_id
+    G->>T: add_application(company, role, status?) with user_id in the access token
+    T->>T: validate arguments with ApplicationCreate (status limited to Saved or Applied)
     T->>S: create(user_id, ApplicationCreate)
-    S->>S: validate, normalize, TransitionRules initial status check
+    S->>S: normalize company and role
     S->>D: INSERT (unique user_id, company_norm, role_norm)
     alt duplicate
       D-->>S: IntegrityError
@@ -441,9 +583,34 @@ sequenceDiagram
 
 The deployment diagram `diagrams/deployment.puml` stays authoritative. Design additions:
 
-- **Run**: `uv sync` then `uv run alembic upgrade head` then `uv run uvicorn app.main:app --host 127.0.0.1 --port 8000`. `README.md` lists these and the Kiro MCP configuration.
-- **Configuration**: environment variables with defaults, in `app/config.py` (Pydantic Settings): `HUNTFLOW_DB_PATH`, `HUNTFLOW_SECRET_KEY` (generated into `.env` on first run, git-ignored), `HUNTFLOW_BASE_URL`. `.env.example` holds placeholders only.
-- **Kiro MCP client config** (`.kiro/settings/mcp.json`, committed with placeholder token): `url` `http://localhost:8000/mcp`, `Authorization: Bearer ${HUNTFLOW_TOKEN}`, `autoApprove` lists exactly `list_applications`, `list_stalled`, `list_upcoming` (later `search_matches`), never a create tool (MCP-02 client-approval paragraph; verified per DEC-14).
+- **Run**: `uv sync` then `uv run uvicorn app.main:app --host 127.0.0.1 --port 8000`. Migrations run in the app lifespan at startup (§4.3). `README.md` lists these steps and the Kiro MCP configuration.
+- **Configuration**: environment variables with defaults, in `app/config.py` (Pydantic Settings): `HUNTFLOW_DB_PATH`, `HUNTFLOW_BASE_URL` (gives the port for the allowed hosts and origins), `HUNTFLOW_ALLOWED_HOSTS` (tests add `testserver`). `.env.example` holds placeholders only. There is no signing secret: sessions are random server-side ids and CSRF tokens are random values stored with the session (D-04), so nothing is signed.
+- **Mounting MCP in FastAPI** (FastMCP 2.x, the standalone `fastmcp` package):
+
+  ```python
+  mcp = FastMCP("HuntFlow", auth=HuntFlowTokenVerifier())
+  mcp_app = mcp.http_app(path="/")            # mounted at /mcp, so the endpoint is /mcp
+  app = FastAPI(lifespan=combine_lifespans(app_lifespan, mcp_app.lifespan))
+  app.mount("/mcp", mcp_app)
+  ```
+
+  Without the MCP lifespan, FastMCP's session manager never starts. With `http_app()`'s default path, the endpoint would be `/mcp/mcp`. `app_lifespan` runs the migrations and builds the dummy password hash once (§6). No application-wide `CORSMiddleware` is added.
+- **Kiro MCP client config** (`.kiro/settings/mcp.json`, committed; it holds no secret):
+
+  ```json
+  {
+    "mcpServers": {
+      "huntflow": {
+        "url": "http://localhost:8000/mcp",
+        "headers": { "Authorization": "Bearer ${HUNTFLOW_TOKEN}" },
+        "autoApprove": ["list_applications", "list_stalled", "list_upcoming"]
+      }
+    }
+  }
+  ```
+
+  Each user exports `HUNTFLOW_TOKEN` and adds it to Kiro's **Mcp Approved Env Vars** setting, because Kiro only expands approved variables. `autoApprove` never lists a create tool (later it adds `search_matches` only).
+- **Approval for create tools.** `autoApprove` alone is not enough: Kiro's "Approve for me" mode and trust-all can run tools that are not auto-approved without prompting. The README therefore also prescribes a Kiro permission rule with effect `ask` for `huntflow/add_application` (and later `huntflow/track_posting`, `huntflow/submit_email_update`). In Kiro, ask takes precedence over allow and over the trust classifier, so the prompt appears in every mode. The demo uses Supervised mode. The DEC-14 check (T-20) records the Kiro version, the mode, the rule file, the prompt seen, and a declined call that never reached the server.
 - **Backup**: the whole state is `huntflow.db`; `sqlite3 huntflow.db ".backup backup.db"` is documented. Project source is backed up through GitHub, as the course requires.
 - **Fixture data**: `scripts/seed_demo.py` creates a synthetic user and applications for the demo and for the DEC-12 performance check (500 applications).
 
@@ -453,19 +620,22 @@ The deployment diagram `diagrams/deployment.puml` stays authoritative. Design ad
 | --- | --- | --- | --- | --- |
 | D-01 | Modular monolith, one process serves UI, API and MCP | Separate API plus SPA; microservices | One deployable for reviewers; shared services guarantee one rule set for web and MCP | MCP-03…06, TRK-03 |
 | D-02 | Server-rendered Jinja2 + HTMX | React/Vue SPA | No build chain; every action also works as a plain form (DSH-NFR-01.8); small attack surface | DSH-NFR-01 |
-| D-03 | Synchronizer CSRF token plus `Origin` check | `SameSite=Lax` only; double-submit cookie; custom header only | Lax alone does not meet "reject cross-origin writes" for same-site subdomains and old browsers; synchronizer token is the standard defense and trivial to test; Origin check adds defense in depth | DEC-13 |
+| D-03 | Synchronizer CSRF token plus `Origin` check | `SameSite=Lax` only; double-submit cookie; custom header only; `Sec-Fetch-Site` only | Browsers ignore the port when deciding what is "same-site", so a page served by any other local program (for example a dev server on `localhost:3000`) is same-site with HuntFlow on `localhost:8000`, and `SameSite=Lax` lets its POSTs carry our cookie. Lax alone therefore does not meet ACC-NFR-01.6. A synchronizer token is the standard defense and easy to test; the Origin check adds defense in depth. Approved by the team, 21 Dec 2026 | DEC-13 |
 | D-04 | Server-side sessions, hashed id in DB | JWT in cookie | Immediate revocation on logout and account deletion (ACC-02.5, 03.4); no signing-key management | ACC-NFR-01 |
 | D-05 | Unique constraint is the duplicate authority; service pre-check only for the message | Check-then-insert in code only; app-level lock | Race-free under concurrency without locks (TRK-03.5) | TRK-03.5 |
-| D-06 | Reminder stored as a nullable date on the application | Separate `reminders` table | Spec allows exactly one active reminder per application; completing it clears the column; fewer joins; revisit if multiple reminders are added | TRK-05 |
+| D-06 | Reminder stored as a nullable date on the application | Separate `reminders` table | DEC-04 approves exactly one active reminder per application; completing it clears the column; fewer joins; revisit if multiple reminders are added. Approved by the team, 21 Dec 2026 | TRK-05 |
 | D-07 | Normalized columns persisted next to display columns | Compute at query time; functional index | Simple unique constraint and fast filtering; display text is preserved for the user | DEC-03 |
-| D-08 | Streamable HTTP MCP mounted in FastAPI; stdio entry point as fallback | stdio only; separate MCP process | One set of services, one DB connection config, one token store; stdio fallback exists if Kiro cannot use HTTP | `tech.md` |
+| D-08 | Streamable HTTP MCP mounted in FastAPI at `/mcp` (`http_app(path="/")`, MCP lifespan combined with the app lifespan); stdio entry point as fallback | stdio only; separate MCP process | One set of services, one DB connection config, one token store; stdio fallback exists if Kiro cannot use HTTP | `tech.md` |
 | D-09 | SHA-256 for tokens and session ids; argon2 only for passwords | argon2 for all | Tokens and ids are 256-bit random, so a fast hash is sufficient and keeps per-request cost low | MCP-NFR-01.1 |
 | D-10 | Injected `Clock` | Call `datetime.now()` in services | Deterministic boundary tests for the 336-hour and window rules | TRK-05, TRK-06 |
 | D-11 | One transaction per service call, rollback on any exception | Autocommit per statement | Meets "no partial write" criteria | TRK-01.6, ACC-03.6 |
 | D-12 | Stalled computed at read time from `status_changed_at` | Persisted `is_stalled` flag with a job | Always consistent with threshold and clock; at 500 rows the query is trivial | TRK-06.6, 06.7 |
-| D-13 | Dashboard loads all user applications in one query and groups in Python | One query per status | One round trip meets the 500 ms target comfortably (DEC-12) | DSH-NFR-02 |
+| D-13 | Dashboard loads all user applications in one query, then groups them and computes due and stalled items in Python with the shared pure functions (`DateViews.classify`, `StalledService.stalled_among`) | One query per status; separate queries for dates and stalled | One round trip meets the 500 ms target comfortably (DEC-12), and the pure functions keep one rule for web and MCP | DSH-NFR-02 |
 | D-14 | Wave 2 retrieval runs in an in-process background task (`asyncio` scheduler), not an external queue | Celery/Redis; cron | No extra infrastructure for a local beta; only built if DEC-15 selects alerts | DSC-07 |
 | D-15 | Rule-based scoring and classification, no model calls | LLM scoring | Deterministic, testable, matches product decision "HuntFlow calls no language model" | DSC-03, EML-02 |
+| D-16 | Web sessions expire 14 days after sign-in (absolute), besides logout and account deletion | No expiry; sliding expiry; shorter lifetime | A session must end at some point, and no requirement sets a lifetime; 14 days suits a personal tool on the user's own computer. Expired rows are deleted on next use. Approved by the team, 21 Dec 2026 | ACC-NFR-01.2 |
+| D-17 | MCP authentication as a FastMCP `TokenVerifier` (§6.1) | Per-tool `authenticate()` call; ASGI middleware in front of `/mcp` | Rejects bad tokens with 401 before any tool runs, so a new tool cannot forget authentication; uses FastMCP's supported hook instead of custom middleware | MCP-02.2, 02.4 |
+| D-18 | Status badges use a dedicated six-token set with white text, plus the status name as text (dashboard design) | Text only; reuse the accent | `ui.md` requires a separate status set that never reuses the accent; every pair is checked for contrast | DSH-NFR-01.4–01.6 |
 
 ## 10. Technology alternatives considered
 
@@ -473,7 +643,7 @@ The deployment diagram `diagrams/deployment.puml` stays authoritative. Design ad
 | --- | --- | --- | --- |
 | Web framework | FastAPI | Django, Flask | Django bundles an ORM and auth that would hide the design we must show; Flask lacks typed validation shared with MCP schemas |
 | ORM / DB | SQLAlchemy 2 + SQLite | PostgreSQL, SQLModel | Postgres needs an installed server (violates one-step reproducibility); SQLModel adds a thin layer with little benefit |
-| MCP library | FastMCP | official `mcp` SDK low-level server | FastMCP gives decorators and Pydantic schema generation; same protocol |
+| MCP library | FastMCP 2.x, the standalone `fastmcp` package (Apache-2.0) | official `mcp` SDK, including its bundled `mcp.server.fastmcp` | The standalone package provides `http_app()` for mounting, `TokenVerifier` auth and `get_http_headers()`, which the design relies on; same protocol |
 | Password hashing | argon2 via `pwdlib` | bcrypt, scrypt | Matches steering; recommended current default |
 | Package manager | uv | pip + requirements | Lock file gives reproducible installs |
 | Diagrams | PlantUML (steering) + Mermaid (design) | one tool | PlantUML sources already approved in steering; Mermaid renders in GitHub and Kiro for design diagrams |
@@ -482,7 +652,7 @@ The deployment diagram `diagrams/deployment.puml` stays authoritative. Design ad
 
 | ID | Risk | Likelihood | Impact | Mitigation | Owner stage |
 | --- | --- | --- | --- | --- | --- |
-| R-01 | Kiro cannot connect over Streamable HTTP or does not honour `autoApprove` as expected | Medium | High (MCP rubric) | Spike in Wave 1 task T-20 before other tools; stdio fallback entry point; verify the approval prompt per DEC-14 | Beta |
+| R-01 | Kiro cannot connect over Streamable HTTP, or runs a create tool without a prompt (for example in "Approve for me" or trust-all mode) | Medium | High (MCP rubric) | Spike in Wave 1 task T-20 before other tools; stdio fallback entry point; `ask` rule for every create tool plus Supervised mode for the demo; verify the approval prompt per DEC-14 | Beta |
 | R-02 | Hostile web page calls the local server | Low | High | Host/Origin checks, CSRF token, bind to loopback, no CORS | Design |
 | R-03 | Prompt injection through stored notes/company names reaches the assistant | Medium | Medium | Read-only plus create-only tools, data-only output, client approval, tests with injected text | Beta |
 | R-04 | Time-dependent rules flake or are wrong at boundaries | Medium | Medium | Injected `Clock`; boundary tests at 335h59m / 336h and window edges | Beta |
@@ -493,6 +663,7 @@ The deployment diagram `diagrams/deployment.puml` stays authoritative. Design ad
 | R-09 | Requirement drift between spec, design and code | Medium | Medium | Requirement IDs in test docstrings, traceability hook, design updated in the same change as code | Continuous |
 | R-10 | AI-generated code or tests mirror the implementation instead of the requirement | Medium | Medium | Review checklist in `testing.md`, mutation-style spot checks (break the rule, test must fail), log errors found in `docs/ai-log/` | Continuous |
 | R-11 | Local beta cannot be reproduced on a reviewer's machine | Low | High | `uv.lock`, README steps tested on a clean checkout, seed script | Beta |
+| R-12 | Password guessing if HuntFlow is ever hosted (no login throttling in the local beta) | Low (local) | Medium | Loopback-only binding and argon2 now; a throttling requirement is a precondition for any hosted deployment | Future |
 
 ## 12. Traceability
 
@@ -506,16 +677,20 @@ The deployment diagram `diagrams/deployment.puml` stays authoritative. Design ad
 | TRK-05 | `DateViews`, `Clock` (§3.2) | unit with fixed clock |
 | TRK-06 | `StalledService` (§3.2, D-12) | unit at 336 h boundary, integration |
 | DSH-01, 02 | dashboard router and templates, `DateViews`, `StalledService` | integration, HTML structure |
-| DSH-NFR-01 | templates and `ui.md` tokens | HTML assertions, contrast calculation of tokens |
+| DSH-NFR-01 | templates, `ui.md` tokens and the status token set (D-18) | HTML assertions, contrast calculation of tokens |
 | DSH-NFR-02 | D-13, indexes, `seed_demo.py` | timed script (DEC-12) |
-| MCP-01, 02 | `TokenService`, `mcp_server/` auth wrapper, `autoApprove` config | MCP integration negative tests |
+| MCP-01, 02 | `TokenService`, `HuntFlowTokenVerifier` (§6.1, D-17), Kiro `autoApprove` and `ask` rule (§8) | MCP integration negative tests, recorded DEC-14 check |
 | MCP-03–06 | four tools over shared services | MCP contract tests |
 | DSC-*, EML-* | feature designs (Waves 2 and 3) | fixture-based |
 
 Feature-level criterion mapping is in each `.kiro/specs/<feature>/design.md`.
 
-## 13. Open design questions
+## 13. Design questions
 
-1. Login throttling (§6, last row) is not in the requirements; keep, or drop to stay within agreed scope.
-2. Session lifetime (14 days) is a design default; no requirement sets it.
-3. DEC-08 (job source) and DEC-14 (Gmail MCP server choice and Kiro approval check) stay open until their waves start.
+Resolved by the team on 21 December 2026:
+
+1. Login throttling: not adopted for the local beta (§6, R-12).
+2. Session lifetime: 14 days absolute (D-16).
+3. CSRF mechanism (D-03) and reminder storage (D-06): confirmed as designed.
+
+Still open: DEC-08 (job source) and DEC-14 (Gmail MCP server choice and the Kiro approval check) stay open until their waves start. The Kiro approval check is performed in T-20.

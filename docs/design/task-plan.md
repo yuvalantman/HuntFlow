@@ -1,6 +1,6 @@
 # HuntFlow Preliminary Task Plan
 
-**Milestone** · Design, 21 December 2026 · Preliminary. Per-spec `tasks.md` files are generated in Kiro from the approved designs and must keep these IDs. Each task names the requirements it satisfies and the test that verifies it (test docstrings carry the requirement ID).
+**Milestone** · Design, 21 December 2026 · Preliminary. The Wave 1 tasks are also written as executable Kiro task lists in `.kiro/specs/{accounts,application-tracker,dashboard,mcp-access}/tasks.md`, using these IDs (Wave 0 sits in the Accounts list). Stretch-wave task lists are written once DEC-15 selects a wave. Each task names the requirements it satisfies and the test that verifies it (test docstrings carry the requirement ID).
 
 Course dates: Skill 28 Dec 2026, Beta 4 Jan 2027, Final 11 Jan 2027. Wave 1 must be demonstrable by the beta. Waves 2 and 3 start only if DEC-15 selects them.
 
@@ -8,9 +8,9 @@ Course dates: Skill 28 Dec 2026, Beta 4 Jan 2027, Final 11 Jan 2027. Wave 1 must
 
 | ID | Task | Depends on | Requirements | Verification |
 | --- | --- | --- | --- | --- |
-| T-01 | Project skeleton: `pyproject.toml`, `uv.lock`, `app/` and `tests/` layout, ruff, pytest, `.env.example`, `app/config.py` | — | structure, conventions | `uv run pytest` and `ruff check` pass on an empty suite |
+| T-01 | Project skeleton: `pyproject.toml`, `uv.lock`, `app/` and `tests/` layout, ruff, pytest, `.env.example`, `app/config.py` (no signing secret) | — | structure, conventions | `uv run pytest` and `ruff check` pass on an empty suite |
 | T-02 | `Clock` protocol and fixed-clock test fixture | T-01 | TRK-05.7, TRK-06.7 | unit |
-| T-03 | DB base: SQLAlchemy engine with `foreign_keys=ON`, WAL, `UtcDateTime` type, Alembic setup, transaction helper | T-01 | TRK-NFR-01, ACC-03.6 | unit: naive datetime rejected; rollback test |
+| T-03 | DB base: SQLAlchemy engine with `foreign_keys=ON`, WAL, `UtcDateTime` type, Alembic setup, transaction helper, lifespan that runs migrations at startup | T-01 | TRK-NFR-01, ACC-03.6 | unit: naive datetime rejected; rollback test |
 | T-04 | Shared schema validators: date, portal URL, limits, account input; `normalize_text` | T-01 | TRK-03, TRK-05.6, TRK-07, DEC-01, DEC-06 | unit |
 | T-05 | Architecture test: services do not import `fastapi`, `fastmcp`, `jinja2` | T-01 | conventions | unit |
 | T-06 | Kiro hooks: on save run `ruff` and related tests; manual traceability-summary hook | T-01 | AI workflow rubric | hook demonstrated |
@@ -19,26 +19,26 @@ Course dates: Skill 28 Dec 2026, Beta 4 Jan 2027, Final 11 Jan 2027. Wave 1 must
 
 | ID | Task | Depends on | Requirements | Verification |
 | --- | --- | --- | --- | --- |
-| T-10 | Models and migration 001: users, web_sessions, mcp_tokens, user_settings, applications with constraints and indexes | T-03 | ACC-NFR-01.2, TRK-03.5, TRK-04.1 | integration: constraints reject bad rows |
+| T-10 | Models and migration 001: users, web_sessions, mcp_tokens (no `last_used_at`), user_settings, applications with constraints and indexes | T-03 | ACC-NFR-01.2, TRK-03.5, TRK-04.1 | integration: constraints reject bad rows |
 | T-11 | `AccountService` register/authenticate with argon2 and uniform responses | T-10, T-04 | ACC-01, ACC-02.2–02.3, ACC-NFR-01.1 | unit + integration |
-| T-12 | `SessionService`, `current_user`, cookie flags, logout | T-11 | ACC-02.1, 02.4, 02.5, ACC-NFR-01.2–01.4 | integration |
-| T-13 | `CsrfMiddleware` (token + Origin) and Host check | T-12 | ACC-NFR-01.5, 01.6, DEC-13 | integration: cross-origin POST rejected |
+| T-12 | `SessionService`, `current_user`, cookie flags, logout, 14-day expiry (D-16) | T-11 | ACC-02.1, 02.4, 02.5, ACC-NFR-01.2–01.4 | integration |
+| T-13 | `HostCheckMiddleware` and `CsrfMiddleware` (token + Origin), in the order of design overview §3.1 | T-12 | ACC-NFR-01.5, 01.6, DEC-13 | integration: cross-origin POST rejected; both local origins accepted; foreign Host rejected |
 | T-14 | Redacting logger and plain-language error pages | T-01 | ACC-NFR-02 | inspection test of logs and errors |
-| T-15 | Base templates, `tokens.css`, accessibility baseline, sign-up/sign-in/out pages | T-12 | DSH-NFR-01, ui.md | HTML and contrast tests |
+| T-15 | Base templates, `tokens.css` (palette plus status tokens, D-18), accessibility baseline, sign-up/sign-in/out pages | T-12 | DSH-NFR-01, ui.md | HTML and contrast tests |
 | T-16 | `TransitionRules` | T-04 | TRK-04 | unit: 36-cell matrix |
 | T-17 | `ApplicationService` create/get/list with duplicate handling | T-10, T-16, T-04 | TRK-01, TRK-03, TRK-07 | unit + threaded integration |
 | T-18 | `ApplicationService` update/delete, `change_status` | T-17 | TRK-02, TRK-04.3–04.6 | integration |
 | T-19 | `DateViews` and `StalledService`, threshold setting | T-17, T-02 | TRK-05, TRK-06 | unit with fixed clock |
-| T-20 | **MCP spike**: FastMCP mounted at `/mcp`, one read tool, Kiro connects, `autoApprove` behaviour observed | T-12 | MCP-02.8, R-01, DEC-14 | recorded in `docs/verification/mcp-approval.md` |
+| T-20 | **MCP spike**: FastMCP mounted at `/mcp` with the combined lifespan, one read tool, token verifier carrying `user_id`, Kiro connects through `${HUNTFLOW_TOKEN}`, `ask` rule prompts for `add_application` in Supervised and "Approve for me" modes | T-12 | MCP-02.8, R-01, DEC-14 | recorded in `docs/verification/mcp-approval.md` |
 | T-21 | `TokenService` and token settings page | T-12 | MCP-01, MCP-NFR-01.1 | integration |
-| T-22 | MCP auth wrapper, error mapping, tool registry test | T-20, T-21 | MCP-02 | MCP negative tests |
+| T-22 | MCP token verifier (D-17), Origin guard, error mapping, tool registry test | T-20, T-21 | MCP-02 | MCP negative tests |
 | T-23 | Tools `list_applications`, `list_stalled`, `list_upcoming`, `add_application` | T-22, T-17, T-19 | MCP-03–06 | MCP contract tests |
 | T-24 | Application web routes and templates (new, detail, edit, status, delete confirm) | T-18, T-15 | TRK-01.2, TRK-02, TRK-04.2 | integration |
 | T-25 | Dashboard service, routes, HTMX fragments, empty and error states | T-19, T-24 | DSH-01, DSH-02 | integration |
 | T-26 | Account deletion page and transaction, cascade test over all tables | T-18, T-21 | ACC-03 | integration |
 | T-27 | Cross-user negative suite (web and MCP) | T-23, T-25 | ACC-04, MCP-NFR-01.3 | integration |
 | T-28 | `seed_demo.py` and dashboard performance measurement (DEC-12) | T-25 | DSH-NFR-02 | measured result stored; no claim before it exists |
-| T-29 | README: setup, run, Kiro MCP configuration with placeholder token, known issues | T-23 | rubric A | clean-checkout run |
+| T-29 | README and committed `.kiro/settings/mcp.json`: setup, run, Kiro MCP configuration with `${HUNTFLOW_TOKEN}`, `ask` rule, known issues | T-23 | rubric A | clean-checkout run |
 
 ## Skill (due 28 Dec)
 

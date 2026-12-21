@@ -1,6 +1,6 @@
 # Design Document — Job Discovery (Wave 2, stretch)
 
-Interface-level design. It is confirmed and detailed before implementation once DEC-08 (source) and DEC-15 (delivery) are decided. Architecture and shared mechanisms: [design-overview](../../../docs/design/design-overview.md).
+Interface-level design. It is confirmed and detailed before implementation once DEC-08 (source) and DEC-15 (delivery) are decided. Architecture and shared mechanisms: [design-overview](../../../docs/design/design-overview.md). Kiro loads the overview with this spec through the `design-context` steering file.
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # Design Document — Application Tracker
 
-Cross-cutting architecture, data model, time and normalization rules: [design-overview](../../../docs/design/design-overview.md) §3–§5. This file covers the tracker feature.
+Cross-cutting architecture, data model, time and normalization rules: [design-overview](../../../docs/design/design-overview.md) §3–§5. Kiro loads the overview with this spec through the `design-context` steering file. This file covers the tracker feature.
 
 ## Overview
 
@@ -17,7 +17,7 @@ class ApplicationCreate(BaseModel):
     portal_url: HttpUrlStr | None = None     # TRK-07 validator
     deadline: IsoDate | None = None          # TRK-05 validator
     reminder_date: IsoDate | None = None
-    notes: str | None = None                 # plain text, max 5000 chars
+    notes: str | None = None                 # plain text, max 5000 chars (design limit, overview §3.3)
 
 class ApplicationUpdate(BaseModel):          # all optional; status NOT included
     company: str | None; role: str | None; notes: str | None
@@ -32,14 +32,18 @@ get(db, user_id, app_id) -> Application
 list_applications(db, user_id, status=None, company=None, limit=...) -> list[Application]
 
 # app/services/dates.py
-upcoming(db, user_id, days=7, clock) -> list[DueItem]   # [today, today+days-1]
-overdue(db, user_id, clock) -> list[DueItem]            # strictly before today
+classify(apps, today, days) -> DueSplit                 # pure: DueSplit(overdue, upcoming)
+upcoming(db, user_id, days=7, clock) -> list[DueItem]   # [today, today+days-1]; loads, then classify
+overdue(db, user_id, clock) -> list[DueItem]            # strictly before today; loads, then classify
 clear_reminder(db, user_id, app_id) -> None
 
 # app/services/stalled.py
-list_stalled(db, user_id, min_days=None, clock) -> list[StalledItem]
+stalled_among(apps, min_days, now) -> set[int]          # pure: ids of stalled applications
+list_stalled(db, user_id, min_days=None, clock) -> list[StalledItem]  # loads, then stalled_among
 set_threshold(db, user_id, days: int) -> None           # 1..365
 ```
+
+The pure functions hold the date and stalled rules once. The dashboard calls them on rows it has already loaded (D-13), and the MCP tools reach them through `upcoming` and `list_stalled`, so both entry points classify identically (TRK-05.7, TRK-06.7).
 
 `DueItem(application_id, company, role, kind: "deadline"|"reminder", date)`; `StalledItem(application_id, company, role, status, status_changed_at)`.
 
@@ -77,12 +81,33 @@ set_threshold(db, user_id, days: int) -> None           # 1..365
 | TRK-02 | `update`, `delete`, confirmation page, transaction |
 | TRK-03 | `normalize_text`, unique constraint, `IntegrityError` handling |
 | TRK-04 | `TransitionRules`, `change_status` |
-| TRK-05 | `DateViews`, date validators, `clear_reminder` |
-| TRK-06 | `StalledService`, `user_settings` |
+| TRK-05 | `DateViews` (`classify`, `upcoming`, `overdue`), date validators, `clear_reminder` |
+| TRK-06 | `StalledService` (`stalled_among`, `list_stalled`), `user_settings` |
 | TRK-07 | URL validator, template link attributes |
 | TRK-NFR-01 | SQLite persistence, transaction per call, no outbound calls |
 | TRK-NFR-02 | Jinja2 autoescape, CSP, no credential fields in the schema |
 
-## Test notes
+## Data models
+
+Table `applications` and `user_settings` (overview §4): normalized columns are written only by the service, the reminder is the nullable `reminder_date` column (D-06), and `status_changed_at` is the inactivity clock.
+
+## Error handling
+
+| Situation | Exception | Web | MCP |
+| --- | --- | --- | --- |
+| Invalid field (format, length, URL, date) | `ValidationError(field, message)` | 422, message beside the field | tool error naming the argument |
+| Duplicate normalized pair, including a concurrent insert caught as `IntegrityError` | `DuplicateApplicationError` | 409, "You already track {role} at {company}." | duplicate tool error |
+| Prohibited transition | `InvalidTransitionError(current, requested)` | 409 naming both statuses (TRK-04.6) | not reachable |
+| Absent or foreign id | `NotFoundError` | 404, identical for both | "not found" |
+
+Every call runs in one transaction, so any of these leaves the record exactly as it was (TRK-01.6, TRK-02.2).
+
+## Correctness properties
+
+1. For every (current, requested) pair, `TransitionRules.check` agrees with the TRK-04 matrix.
+2. No two rows share `(user_id, company_norm, role_norm)`, whatever the order or concurrency of writes.
+3. `status_changed_at` changes only when the stored status changes.
+
+## Testing strategy
 
 Unit: all 36 transition cells; normalization examples from DEC-03; stalled at 335 h 59 m and 336 h with a fixed clock; window edges (Dec 19 in, Dec 20 out for a 7-day window starting Dec 13). Integration: two threads creating the same pair yield one row; `javascript:` and `user:pw@host` URLs rejected; `<script>` in notes rendered as text.

@@ -227,3 +227,6 @@ docs/course/
 
 # macOS Finder metadata
 .DS_Store
+
+# Course slides (local reference only, not committed)
+course_slides/

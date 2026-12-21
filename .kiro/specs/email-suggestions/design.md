@@ -1,6 +1,6 @@
 # Design Document — Email Suggestions (Wave 3, stretch)
 
-Interface-level design, built only after Waves 1 and 2 (DEC-15) and after the Gmail MCP server review (DEC-14). Architecture and sequence: [design-overview](../../../docs/design/design-overview.md) §7.3.
+Interface-level design, built only after Waves 1 and 2 (DEC-15) and after the Gmail MCP server review (DEC-14). Architecture and sequence: [design-overview](../../../docs/design/design-overview.md) §7.3. Kiro loads the overview with this spec through the `design-context` steering file.
 
 ## Overview
 
