@@ -17,7 +17,7 @@ Task IDs match [task-plan.md](../../../docs/design/task-plan.md). Wave 0 foundat
   - Tests: naive datetime rejected; an exception inside the helper commits nothing
   - _Requirements: TRK-NFR-01.1, TRK-NFR-01.3, ACC-03.6_
 
-- [ ] 4. T-04 Shared validators and `normalize_text`
+- [x] 4. T-04 Shared validators and `normalize_text`
   - Date (`YYYY-MM-DD` only), portal URL, DEC-06 limits, notes length 5000, account input (DEC-01)
   - Unit tests with the DEC-01 and DEC-03 examples
   - _Requirements: TRK-03, TRK-05.6, TRK-07.1, TRK-07.2, ACC-01.2_
