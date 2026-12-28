@@ -1,6 +1,6 @@
 # Implementation Plan — Accounts
 
-Task IDs match [task-plan.md](../../../docs/design/task-plan.md). Wave 0 foundation lives here because Accounts is built first. Every test docstring names the requirement ID it verifies (`testing.md`).
+Task IDs match [task-plan.md](../../../docs/design/task-plan.md). Wave 0 foundation lives here because Accounts is built first. Every test docstring names the criterion ID it verifies (`testing.md`).
 
 - [ ] 1. T-01 Project skeleton
   - `pyproject.toml`, `uv.lock`, `app/` and `tests/` layout per `structure.md`, ruff, pytest, pytest-cov
@@ -25,13 +25,13 @@ Task IDs match [task-plan.md](../../../docs/design/task-plan.md). Wave 0 foundat
 - [ ] 5. T-05 Architecture test: `app/services` imports neither `fastapi`, `fastmcp` nor `jinja2`
   - _Requirements: conventions.md (layers)_
 
-- [ ] 6. T-06 Kiro hooks: on save in `app/**` or `tests/**` run `ruff check` and related tests; manual traceability-summary hook
+- [ ] 6. T-06 Kiro hooks: on save in `app/**` or `tests/**` run `ruff check` and related tests; the after-task traceability hook already exists (T-30), confirm it runs
   - _Requirements: conventions.md (workflow)_
 
 - [ ] 7. T-10 Models and migration 001
   - `users`, `web_sessions`, `mcp_tokens` (no `last_used_at`), `user_settings`, `applications` with the constraints and indexes in design overview §4.2
-  - Integration tests: each constraint rejects a bad row
-  - _Requirements: ACC-NFR-01.2, TRK-03.5, TRK-04.1, MCP-NFR-01.1_
+  - Integration tests: each constraint rejects a bad row; each table holds only the designed columns
+  - _Requirements: ACC-NFR-01.2, ACC-NFR-02.1, TRK-03.5, TRK-04.1, MCP-NFR-01.1_
 
 - [ ] 8. T-11 `AccountService.register` and `authenticate`
   - `pwdlib` `PasswordHash.recommended()` (argon2); dummy hash built once in the lifespan; uniform registration response

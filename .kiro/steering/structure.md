@@ -9,6 +9,7 @@ inclusion: always
 | `.kiro/steering/` | Persistent project-wide guidance (this folder). |
 | `.kiro/specs/<feature>/` | Feature specs: `requirements.md`, `design.md`, `tasks.md`. |
 | `.kiro/hooks/` | Kiro hooks. |
+| `.kiro/skills/` | Agent Skills, one folder each (`ears-to-pytest`). |
 | `app/main.py` | FastAPI app creation, router and `/mcp` mounting. |
 | `app/routers/` | HTTP handlers: parse and validate input, call a service, render a template or return JSON. No business rules. |
 | `app/services/` | Business rules (tracker, discovery, suggestions). No HTTP or MCP imports. |
@@ -24,6 +25,7 @@ inclusion: always
 | `tests/unit/`, `tests/integration/`, `tests/fixtures/` | Tests and shareable sample data. |
 | `diagrams/` | PlantUML sources. |
 | `docs/third-party.md` | Licence and terms records for dependencies and integrations. |
+| `docs/verification/` | Recorded checks and the generated traceability report. |
 | `docs/ai-log/` | Records of key AI-assisted decisions. |
 
 Files and modules use `snake_case`; one service module per domain area (e.g. `app/services/applications.py`).

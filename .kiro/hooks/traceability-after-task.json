@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Traceability after task",
+      "description": "After a spec task is completed, refresh docs/verification/traceability.md and tell the agent about criteria that are due but have no test.",
+      "trigger": "PostTaskExec",
+      "action": {
+        "type": "command",
+        "command": "uv run python .kiro/skills/ears-to-pytest/scripts/check_traceability.py --write docs/verification/traceability.md"
+      },
+      "timeout": 60
+    }
+  ]
+}
