@@ -2,7 +2,7 @@
 
 Task IDs match [task-plan.md](../../../docs/design/task-plan.md). Wave 0 foundation lives here because Accounts is built first. Every test docstring names the criterion ID it verifies (`testing.md`).
 
-- [ ] 1. T-01 Project skeleton
+- [x] 1. T-01 Project skeleton
   - `pyproject.toml`, `uv.lock`, `app/` and `tests/` layout per `structure.md`, ruff, pytest, pytest-cov
   - `app/config.py` (Pydantic Settings: `HUNTFLOW_DB_PATH`, `HUNTFLOW_BASE_URL`, `HUNTFLOW_ALLOWED_HOSTS`) and `.env.example` with placeholders only; no signing secret
   - Done when `uv run pytest` and `uv run ruff check` pass on an empty suite
