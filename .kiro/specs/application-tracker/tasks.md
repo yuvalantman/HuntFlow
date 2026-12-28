@@ -2,7 +2,7 @@
 
 Task IDs match [task-plan.md](../../../docs/design/task-plan.md). Requires accounts tasks T-02, T-03, T-04 and T-10.
 
-- [ ] 1. T-16 `TransitionRules`
+- [x] 1. T-16 `TransitionRules`
   - Single `ALLOWED` encoding of the DEC-02 matrix; same status is a no-op
   - Parametrized unit test over all 36 cells of the TRK-04 table
   - _Requirements: TRK-04.1, TRK-04.4, TRK-04.5_
