@@ -6,7 +6,7 @@ fileMatchPattern: ["tests/**", "**/conftest.py"]
 # HuntFlow — Testing Standards
 
 - pytest. Unit tests in `tests/unit/` exercise services directly; integration tests in `tests/integration/` go through FastAPI's `TestClient` and the MCP tools against a temporary SQLite database.
-- Name tests `test_<behaviour>` and put the requirement ID in the docstring, e.g. `"""TRK-03: rejects a duplicate company and role."""`.
+- Name tests `test_<behaviour>` and start the docstring with the criterion ID, e.g. `"""TRK-03.1: rejects a duplicate company and role."""`. If the test verifies only part of the criterion, write `TRK-03.1 (partial): …`. A test of a project rule names the steering file instead, e.g. `conventions.md (layers): …`.
 - Coverage: at least 80% line coverage of `app/services/`, measured with pytest-cov. Coverage never replaces meaningful assertions.
 - No live network: job-source and email data come from shareable fixtures in `tests/fixtures/`. Tests must pass offline and in any order.
 - Use synthetic people and companies only; no real personal data.

@@ -1,0 +1,24 @@
+"""<REQ-ID> <requirement title>: <unit or integration> tests for <module>."""
+
+import pytest
+
+from app.<package>.<module> import <unit_under_test>
+
+# Expected values copied from <spec or decision>, not imported from the code under test.
+CASES = [
+    # (input, expected)
+]
+
+
+@pytest.mark.parametrize(("value", "expected"), CASES)
+def test_<behaviour>(value, expected):
+    """<REQ-ID>.<n>: <what the system must do>."""
+    assert <unit_under_test>(value) == expected
+
+
+@pytest.mark.parametrize("value", [])
+def test_rejects_<bad_input>(value):
+    """<REQ-ID>.<n>: <what must be refused, and what stays unchanged>."""
+    with pytest.raises(<DomainError>) as error:
+        <unit_under_test>(value)
+    assert <the message or field the criterion requires> in str(error.value)

@@ -32,7 +32,7 @@ def add_application(args: ApplicationCreate, ctx: Context) -> ApplicationOut:
 
 ## Workflow
 
-- Feature work goes through a Kiro spec: EARS requirements with IDs (e.g. `TRK-03`), acceptance criteria, design and tasks. Each test names the requirement ID it verifies. Steering holds only cross-cutting rules; feature details belong in specs.
-- Hooks: on save in `app/**` or `tests/**`, run `ruff check` and the related tests; a manual hook updates the requirement-to-test traceability summary.
+- Feature work goes through a Kiro spec: EARS requirements with IDs (e.g. `TRK-03`), acceptance criteria, design and tasks. Each test names the criterion ID it verifies (e.g. `TRK-03.1`); write tests with the `ears-to-pytest` Skill. Steering holds only cross-cutting rules; feature details belong in specs.
+- Hooks: on save in `app/**` or `tests/**`, run `ruff check` and the related tests; after each spec task, `traceability-after-task` refreshes `docs/verification/traceability.md`.
 - Tasks and defects live in Jira; team discussion and shared documents in Discord.
 - Review all AI output before accepting it; record significant decisions and rejected proposals in `docs/ai-log/`.
