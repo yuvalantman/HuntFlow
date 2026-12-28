@@ -1,6 +1,7 @@
 """TRK-04 Validate application status: unit tests for app/services/transitions.py."""
 
 import pytest
+
 from app.models.status import Status
 from app.services.errors import InvalidTransitionError
 from app.services.transitions import TransitionRules

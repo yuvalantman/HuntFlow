@@ -218,7 +218,7 @@ def main(argv: list[str] | None = None) -> int:
         print(text)
     if problems:
         print(
-            f"{len(problems)} traceability problems:\n"
+            f"{len(problems)} traceability problems. List them for the user in your reply:\n"
             + "\n".join(f"- {p}" for p in problems),
             file=sys.stderr,
         )

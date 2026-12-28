@@ -26,7 +26,7 @@ Course dates: Skill 28 Dec 2026, Beta 4 Jan 2027, Final 11 Jan 2027. Wave 1 must
 | T-14 | Redacting logger and plain-language error pages | T-01 | ACC-NFR-02 | inspection test of logs and errors |
 | T-15 | Base templates, `tokens.css` (palette plus status tokens, D-18), accessibility baseline, sign-up/sign-in/out pages | T-12 | DSH-NFR-01, ui.md | HTML and contrast tests |
 | T-16 | `TransitionRules` | T-04 | TRK-04 | unit: 36-cell matrix |
-| T-17 | `ApplicationService` create/get/list with duplicate handling | T-10, T-16, T-04 | TRK-01, TRK-03, TRK-07 | unit + threaded integration |
+| T-17 | `ApplicationService` create/get/list with duplicate handling | T-10, T-16, T-04 | TRK-01, TRK-03, TRK-05.6, TRK-07 | unit + threaded integration |
 | T-18 | `ApplicationService` update/delete, `change_status` | T-17 | TRK-02, TRK-04.3–04.6 | integration |
 | T-19 | `DateViews` and `StalledService`, threshold setting | T-17, T-02 | TRK-05, TRK-06 | unit with fixed clock |
 | T-20 | **MCP spike**: FastMCP mounted at `/mcp` with the combined lifespan, one read tool, token verifier carrying `user_id`, Kiro connects through `${HUNTFLOW_TOKEN}`, `ask` rule prompts for `add_application` in Supervised and "Approve for me" modes | T-12 | MCP-02.8, R-01, DEC-14 | recorded in `docs/verification/mcp-approval.md` |

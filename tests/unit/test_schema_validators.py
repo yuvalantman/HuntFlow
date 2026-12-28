@@ -79,38 +79,38 @@ def test_date_field_type_parses_text_and_rejects_compact_form():
 
 @pytest.mark.parametrize("limit", [1, 50, 100])
 def test_limit_accepts_range(limit):
-    """MCP-03 (partial): DEC-06 limit 1 to 100 is accepted."""
+    """MCP-03.4 (partial): DEC-06 limit 1 to 100 is accepted."""
     assert ListArgs(limit=limit).limit == limit
 
 
 @pytest.mark.parametrize("limit", [0, -1, 101])
 def test_limit_rejects_out_of_range(limit):
-    """MCP-03 (partial): DEC-06 limit outside 1 to 100 is refused."""
+    """MCP-03.4 (partial): DEC-06 limit outside 1 to 100 is refused."""
     with pytest.raises(ValidationError):
         ListArgs(limit=limit)
 
 
 def test_limit_is_required():
-    """MCP-03 (partial): DEC-06 gives limit no implicit default."""
+    """MCP-03.4 (partial): DEC-06 gives limit no implicit default."""
     with pytest.raises(ValidationError):
         ListArgs()
 
 
 def test_days_defaults_to_seven():
-    """MCP-05 (partial): DEC-06 days defaults to 7."""
+    """MCP-05.1 (partial): DEC-06 days defaults to 7."""
     assert ListArgs(limit=1).days == 7
 
 
 @pytest.mark.parametrize("days", [1, 365])
 def test_days_and_min_days_accept_bounds(days):
-    """MCP-05 (partial): days and min_days accept 1 and 365."""
+    """MCP-05.4 (partial), MCP-04.4 (partial): days and min_days accept 1 and 365."""
     args = ListArgs(limit=1, days=days, min_days=days)
     assert (args.days, args.min_days) == (days, days)
 
 
 @pytest.mark.parametrize("days", [0, 366])
 def test_days_and_min_days_reject_outside_bounds(days):
-    """MCP-05 (partial): days and min_days outside 1 to 365 are refused."""
+    """MCP-05.4 (partial), MCP-04.4 (partial): outside 1 to 365 is refused."""
     with pytest.raises(ValidationError):
         ListArgs(limit=1, days=days)
     with pytest.raises(ValidationError):

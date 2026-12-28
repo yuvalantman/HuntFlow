@@ -25,3 +25,6 @@ extend-exclude = [".kiro"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "mcp_server"]

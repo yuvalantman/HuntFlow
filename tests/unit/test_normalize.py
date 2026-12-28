@@ -19,7 +19,7 @@ CASES = [
 
 @pytest.mark.parametrize(("value", "expected"), CASES)
 def test_normalizes_company_and_role_text(value, expected):
-    """TRK-03.1 (partial): DEC-03 gives the comparison key (rejection: T-16)."""
+    """TRK-03.1 (partial): DEC-03 gives the comparison key (rejection: T-17)."""
     assert normalize_text(value) == expected
 
 

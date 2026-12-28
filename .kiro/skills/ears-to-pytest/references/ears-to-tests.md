@@ -22,6 +22,7 @@ A criterion with several responses ("reject … and identify the field") needs a
 | Matrix | every cell |
 | Normalized text | case, outer spaces, inner spaces; punctuation and accents stay significant |
 | Maximum length | the limit, the limit + 1 |
+| Structured text (URL, email, date) | outer and inner spaces, newline, control character, backslash |
 
 Pass a fixed clock for anything that depends on time. Never use the real date.
 

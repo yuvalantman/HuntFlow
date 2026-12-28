@@ -1,6 +1,7 @@
 """TRK-07 Use an optional portal link: unit tests for app/schemas/validators.py."""
 
 import pytest
+
 from app.schemas.validators import validate_portal_url
 
 PREFIX = "https://example.com/"
@@ -38,6 +39,13 @@ REJECTED = [
     ("careers/42", "relative URL"),
     ("//example.com/careers", "scheme-relative URL"),
     ("example.com/careers", "no scheme"),
+    (" https://example.com", "leading space"),
+    ("https://example.com\n", "trailing newline"),
+    ("https://exa mple.com/jobs", "space in host"),
+    ("https://exa\nmple.com/jobs", "newline in host"),
+    ("https://example.com/a b", "space in path"),
+    ("https://example.com/\x00", "control character"),
+    ("https://\\example.com", "backslash"),
     ("", "empty"),
     ("   ", "blank"),
 ]

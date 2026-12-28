@@ -10,11 +10,11 @@ Task IDs match [task-plan.md](../../../docs/design/task-plan.md). Requires accou
 - [ ] 2. T-17 `ApplicationService.create`, `get`, `list_applications`
   - Normalized columns written by the service; pre-check plus `UNIQUE(user_id, company_norm, role_norm)`; `IntegrityError` → `DuplicateApplicationError`
   - Threaded integration test: two concurrent creates of the same pair leave one row
-  - _Requirements: TRK-01.1–01.6, TRK-03.1–03.5, TRK-07.1–07.2_
+  - _Requirements: TRK-01.1–01.6, TRK-03.1–03.5, TRK-05.6, TRK-07.1–07.2_
 
 - [ ] 3. T-18 `update`, `delete`, `change_status`
   - Partial update sets only supplied fields; explicit `null` clears; `status_changed_at` only on a real change; 409 message names both statuses
-  - _Requirements: TRK-02.1–02.6, TRK-04.3–04.6, TRK-05.1–05.5, TRK-07.3_
+  - _Requirements: TRK-02.1–02.6, TRK-04.3–04.6, TRK-05.1–05.6, TRK-07.3_
 
 - [ ] 4. T-19 `DateViews` and `StalledService`
   - Pure `classify` and `stalled_among`, plus `upcoming`, `overdue`, `list_stalled`, `clear_reminder`, `set_threshold`

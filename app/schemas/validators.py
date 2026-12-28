@@ -24,6 +24,7 @@ DAYS_RANGE = (1, 365)
 DEFAULT_DAYS = 7
 
 _DATE_PATTERN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+_URL_FORBIDDEN = re.compile(r"[\s\x00-\x1f\x7f\\]")
 _EMAIL_PATTERN = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
 
 
@@ -46,8 +47,10 @@ def validate_portal_url(value: str) -> str:
     )
     if (
         not isinstance(value, str)
-        or not value.strip()
+        or not value
         or len(value) > PORTAL_URL_MAX_LENGTH
+        # urlsplit silently drops some of these, so refuse them before parsing.
+        or _URL_FORBIDDEN.search(value)
     ):
         raise ValueError(message)
     try:
