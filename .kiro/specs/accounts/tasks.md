@@ -12,7 +12,7 @@ Task IDs match [task-plan.md](../../../docs/design/task-plan.md). Wave 0 foundat
   - `app/clock.py`; the `FixedClock` fixture goes in `tests/conftest.py`. No other module calls `datetime.now()` or `date.today()`
   - _Requirements: TRK-05.7, TRK-06.7_
 
-- [ ] 3. T-03 Database base
+- [x] 3. T-03 Database base
   - SQLAlchemy engine with `PRAGMA foreign_keys=ON` and WAL on every connection, `UtcDateTime` column type rejecting naive datetimes, transaction helper, Alembic setup
   - App lifespan that runs `alembic upgrade head` at startup (design overview §4.3)
   - Create `app/main.py` with an app factory and this lifespan, and the `get_db` dependency. `uv run uvicorn app.main:app --host 127.0.0.1 --port 8000` must start on an empty folder
@@ -36,6 +36,7 @@ Task IDs match [task-plan.md](../../../docs/design/task-plan.md). Wave 0 foundat
 
 - [ ] 7. T-10 Models and migration 001
   - `users`, `web_sessions`, `mcp_tokens` (no `last_used_at`), `user_settings`, `applications` with the constraints and indexes in design overview §4.2
+  - `migrations/env.py` must import the models. There is no `alembic.ini`, so run Alembic through `app/migrate.py`
   - Integration tests run on a database built by the migration, not by `create_all`: each constraint rejects a bad row; each table holds only the designed columns; Alembic finds no difference between models and migration
   - _Requirements: ACC-NFR-01.2, ACC-NFR-02.1, TRK-03.5, TRK-04.1, MCP-NFR-01.1_
 

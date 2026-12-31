@@ -34,6 +34,6 @@ def add_application(args: ApplicationCreate, ctx: Context) -> ApplicationOut:
 
 - Feature work goes through a Kiro spec: EARS requirements with IDs (e.g. `TRK-03`), acceptance criteria, design and tasks. Each test names the criterion ID it verifies (e.g. `TRK-03.1`); write tests with the `ears-to-pytest` Skill. Steering holds only cross-cutting rules; feature details belong in specs.
 - Hooks: after each agent edit in `app/`, `mcp_server/` or `tests/`, `check-after-edit` runs `ruff check` and the related tests; after each spec task, `traceability-after-task` refreshes `docs/verification/traceability.md`.
-- Before finishing a spec task, run `uv run pytest`, `uv run ruff check` and `uv run python .kiro/skills/ears-to-pytest/scripts/check_traceability.py`, and report the real results and every problem listed.
+- Before finishing a spec task, run `uv run ruff format app mcp_server migrations scripts tests`, `uv run pytest`, `uv run ruff check` and `uv run python .kiro/skills/ears-to-pytest/scripts/check_traceability.py`, and report the real results and every problem listed.
 - Tasks and defects live in Jira; team discussion and shared documents in Discord.
 - Review all AI output before accepting it; record significant decisions and rejected proposals in `docs/ai-log/`.

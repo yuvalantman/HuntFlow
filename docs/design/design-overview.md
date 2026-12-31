@@ -135,7 +135,7 @@ Two notions of time, both from `Clock`, so every entry point agrees (TRK-05.7, T
 
 ### 3.4 Atomicity and duplicates
 
-Each service call runs in one SQLAlchemy transaction (`with db.begin()`); on any exception nothing is committed (TRK-01.6, TRK-NFR-01.3). Duplicate prevention is enforced twice: a pre-check for a friendly message, and the database constraint `UNIQUE(user_id, company_norm, role_norm)` as the authority. A concurrent insert that passes the pre-check fails with `IntegrityError`, which the service converts to `DuplicateApplicationError`, so at most one record exists (TRK-03.5). Edits use the same constraint.
+Each service call runs in one SQLAlchemy transaction, through the `transaction(db)` helper in `app/db.py`; on any exception nothing is committed (TRK-01.6, TRK-NFR-01.3). Duplicate prevention is enforced twice: a pre-check for a friendly message, and the database constraint `UNIQUE(user_id, company_norm, role_norm)` as the authority. A concurrent insert that passes the pre-check fails with `IntegrityError`, which the service converts to `DuplicateApplicationError`, so at most one record exists (TRK-03.5). Edits use the same constraint.
 
 ### 3.5 Cascading deletion
 

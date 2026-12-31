@@ -16,13 +16,14 @@ Task IDs match [task-plan.md](../../../docs/design/task-plan.md). Requires accou
 - [ ] 3. T-18 `update`, `delete`, `change_status`
   - Partial update sets only supplied fields; explicit `null` clears; `status_changed_at` only on a real change; 409 message names both statuses
   - Tests: a failed update leaves every column as it was; an edit that keeps the same company and role is not a duplicate of itself
-  - _Requirements: TRK-02.1–02.6, TRK-04.3–04.6, TRK-05.1–05.6, TRK-07.3_
+  - _Requirements: TRK-02.1–02.6, TRK-04.3–04.6, TRK-05.1–05.6, TRK-07.3, TRK-NFR-01.3_
 
 - [ ] 4. T-19 `DateViews` and `StalledService`
   - Pure `classify` and `stalled_among`, plus `upcoming`, `overdue`, `list_stalled`, `clear_reminder`, `set_threshold`
   - Run `/ears-to-pytest TRK-06` before starting this task
+  - Restart test: save applications, statuses, dates and the threshold, dispose the engine, open the same file with a new one and read them all back
   - Fixed-clock tests: window edges (Dec 19 in, Dec 20 out from Dec 13), stalled at 335 h 59 m out and 336 h in; threshold 0, 366 and 1.5 rejected
-  - _Requirements: TRK-05.4, TRK-05.7, TRK-05.8, TRK-06.1–06.7_
+  - _Requirements: TRK-05.4, TRK-05.7, TRK-05.8, TRK-06.1–06.7, TRK-NFR-01.1_
 
 - [ ] 5. T-24 Application web routes and templates
   - New, detail, edit, status change, delete confirmation, reminder complete, stalled threshold setting

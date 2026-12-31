@@ -27,8 +27,8 @@ Course dates: Skill 28 Dec 2026, Beta 4 Jan 2027, Final 11 Jan 2027. Wave 1 must
 | T-15 | Base templates, `tokens.css` (palette plus status tokens, D-18), accessibility baseline, sign-up/sign-in/out pages | T-12 | DSH-NFR-01, ui.md | HTML and contrast tests |
 | T-16 | `TransitionRules` | T-04 | TRK-04 | unit: 36-cell matrix |
 | T-17 | `ApplicationService` create/get/list with duplicate handling | T-10, T-16, T-04 | TRK-01, TRK-03, TRK-05.6, TRK-07 | unit + threaded integration |
-| T-18 | `ApplicationService` update/delete, `change_status` | T-17 | TRK-02, TRK-04.3–04.6 | integration |
-| T-19 | `DateViews` and `StalledService`, threshold setting | T-17, T-02 | TRK-05, TRK-06 | unit with fixed clock |
+| T-18 | `ApplicationService` update/delete, `change_status` | T-17 | TRK-02, TRK-04.3–04.6, TRK-NFR-01.3 | integration |
+| T-19 | `DateViews` and `StalledService`, threshold setting | T-17, T-02 | TRK-05, TRK-06, TRK-NFR-01.1 | unit with fixed clock; restart test |
 | T-20 | **MCP spike**: FastMCP mounted at `/mcp` with the combined lifespan, one read tool, token verifier carrying `user_id`, Kiro connects through `${HUNTFLOW_TOKEN}` | T-21, T-17 | MCP-02.2, R-01 | recorded in `docs/verification/mcp-approval.md` |
 | T-21 | `TokenService` and token settings page | T-12, T-15 | MCP-01, MCP-NFR-01.1 | integration |
 | T-22 | MCP token verifier (D-17), Origin guard, error mapping | T-20, T-21 | MCP-02 | MCP negative tests |
