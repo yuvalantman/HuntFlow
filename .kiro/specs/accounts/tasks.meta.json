@@ -12,6 +12,28 @@
         "chatSessionId": "sess_670181b4-7df1-4cf4-8355-1801923079d4",
         "timestamp": 1798462489426
       }
+    ],
+    "2. T-02 `Clock` protocol with `SystemClock` and a `FixedClock` test fixture": [
+      {
+        "executionId": "4b1b3bda-a8b0-40ab-a59b-28041539c689",
+        "chatSessionId": "sess_8da9881a-16d3-438a-9590-f30456937bc8",
+        "timestamp": 1798731027714
+      },
+      {
+        "executionId": "4b1b3bda-a8b0-40ab-a59b-28041539c689",
+        "chatSessionId": "sess_8da9881a-16d3-438a-9590-f30456937bc8",
+        "timestamp": 1798731063787
+      },
+      {
+        "executionId": "f2deac4c-3c13-4ee8-b6bb-78bd41986658",
+        "chatSessionId": "sess_8da9881a-16d3-438a-9590-f30456937bc8",
+        "timestamp": 1798731483434
+      },
+      {
+        "executionId": "f2deac4c-3c13-4ee8-b6bb-78bd41986658",
+        "chatSessionId": "sess_8da9881a-16d3-438a-9590-f30456937bc8",
+        "timestamp": 1798731532724
+      }
     ]
   }
 }

@@ -8,7 +8,7 @@ Task IDs match [task-plan.md](../../../docs/design/task-plan.md). Wave 0 foundat
   - Done when `uv run pytest` and `uv run ruff check` pass on an empty suite
   - _Requirements: structure.md, conventions.md_
 
-- [ ] 2. T-02 `Clock` protocol with `SystemClock` and a `FixedClock` test fixture
+- [x] 2. T-02 `Clock` protocol with `SystemClock` and a `FixedClock` test fixture
   - `app/clock.py`; the `FixedClock` fixture goes in `tests/conftest.py`. No other module calls `datetime.now()` or `date.today()`
   - _Requirements: TRK-05.7, TRK-06.7_
 
@@ -29,7 +29,7 @@ Task IDs match [task-plan.md](../../../docs/design/task-plan.md). Wave 0 foundat
   - Parse the imports with `ast`. Show that the test can fail: add a forbidden import, run it, then remove the import
   - _Requirements: conventions.md (layers)_
 
-- [ ] 6. T-06 Kiro hooks
+- [x] 6. T-06 Kiro hooks
   - `check-after-edit` runs `ruff check` and the related tests after each agent edit in `app/`, `mcp_server/` or `tests/`, and passes failures back to the agent (`scripts/check_edited_file.py`). The after-task traceability hook already exists (T-30)
   - The files are written; done when both hooks are seen running in Kiro
   - _Requirements: conventions.md (workflow)_
