@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Check after edit",
+      "description": "After the agent edits a Python file in app, mcp_server or tests, run ruff on it and the tests that import it. Problems are passed back to the agent.",
+      "trigger": "PostToolUse",
+      "matcher": "^(fs_write|fs_append|str_replace|edit_code)$",
+      "action": {
+        "type": "command",
+        "command": "uv run python scripts/check_edited_file.py"
+      },
+      "timeout": 60
+    }
+  ]
+}

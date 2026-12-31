@@ -53,7 +53,7 @@ Table `mcp_tokens` (overview §4): `id`, `user_id`, `token_hash` (unique), `labe
 
 The committed `.kiro/settings/mcp.json` (shown in full in overview §8) points Kiro at `http://localhost:8000/mcp` with the header `Authorization: Bearer ${HUNTFLOW_TOKEN}` and `autoApprove` listing only the three read tools. It holds no secret: each user exports `HUNTFLOW_TOKEN` and approves it under Kiro's **Mcp Approved Env Vars** setting.
 
-`add_application` is absent from `autoApprove`, and a Kiro permission rule with effect `ask` for `huntflow/add_application` keeps the prompt even in "Approve for me" or trust-all modes. The README documents both, and the demo runs in Supervised mode. The DEC-14 check (call it, see the prompt, decline once, confirm no call reached the server) is recorded in `docs/verification/mcp-approval.md` with the Kiro version and mode, after it is performed in T-20.
+`add_application` is absent from `autoApprove`, and a Kiro permission rule with effect `ask` for `huntflow/add_application` keeps the prompt even in "Approve for me" or trust-all modes. The README documents both, and the demo runs in Supervised mode. The DEC-14 check (call it, see the prompt, decline once, confirm no call reached the server) is recorded in `docs/verification/mcp-approval.md` with the Kiro version and mode, after it is performed in T-23.
 
 ## Why a custom server, not an existing one
 

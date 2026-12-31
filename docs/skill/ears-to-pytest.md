@@ -30,7 +30,7 @@ HuntFlow has 207 acceptance criteria, 138 of them in Wave 1. `testing.md` requir
 | `assets/test_module.py.tmpl` | Starting point for a test file |
 | `tests/test_scripts.py` | Tests for the scripts |
 
-The hook [`traceability-after-task.json`](../../.kiro/hooks/traceability-after-task.json) runs the check after each spec task and refreshes [`traceability.md`](../verification/traceability.md). It is a shell command, so it uses no Kiro credits. It runs only when a task is started with **Start task** in `tasks.md`; a task run from ordinary chat does not trigger it.
+The hook [`traceability-after-task.json`](../../.kiro/hooks/traceability-after-task.json) runs the check after each spec task and refreshes [`traceability.md`](../verification/traceability.md). It is a shell command, so it uses no Kiro credits. It runs only when a task is started with **Start task** in `tasks.md`; a task run from ordinary chat does not trigger it. Kiro 1.7.25 does not pass this hook's output to the agent, so `conventions.md` also tells the agent to run the check before it finishes a task.
 
 ## Design choices
 

@@ -13,7 +13,7 @@ Course dates: Skill 28 Dec 2026, Beta 4 Jan 2027, Final 11 Jan 2027. Wave 1 must
 | T-03 | DB base: SQLAlchemy engine with `foreign_keys=ON`, WAL, `UtcDateTime` type, Alembic setup, transaction helper, lifespan that runs migrations at startup | T-01 | TRK-NFR-01, ACC-03.6 | unit: naive datetime rejected; rollback test |
 | T-04 | Shared schema validators: date, portal URL, limits, account input; `normalize_text` | T-01 | TRK-03, TRK-05.6, TRK-07, DEC-01, DEC-06 | unit |
 | T-05 | Architecture test: services do not import `fastapi`, `fastmcp`, `jinja2` | T-01 | conventions | unit |
-| T-06 | Kiro hooks: on save run `ruff` and related tests; traceability check after each spec task (added with T-30) | T-01 | AI workflow rubric | hook demonstrated |
+| T-06 | Kiro hooks: after each agent edit run `ruff` and related tests; traceability check after each spec task (added with T-30) | T-01 | AI workflow rubric | hook demonstrated |
 
 ## Wave 1 — Committed (target 23 Dec – 3 Jan)
 
@@ -23,17 +23,17 @@ Course dates: Skill 28 Dec 2026, Beta 4 Jan 2027, Final 11 Jan 2027. Wave 1 must
 | T-11 | `AccountService` register/authenticate with argon2 and uniform responses | T-10, T-04 | ACC-01, ACC-02.2–02.3, ACC-NFR-01.1 | unit + integration |
 | T-12 | `SessionService`, `current_user`, cookie flags, logout, 14-day expiry (D-16) | T-11 | ACC-02.1, 02.4, 02.5, ACC-NFR-01.2–01.4 | integration |
 | T-13 | `HostCheckMiddleware` and `CsrfMiddleware` (token + Origin), in the order of design overview §3.1 | T-12 | ACC-NFR-01.5, 01.6, DEC-13 | integration: cross-origin POST rejected; both local origins accepted; foreign Host rejected |
-| T-14 | Redacting logger and plain-language error pages | T-01 | ACC-NFR-02 | inspection test of logs and errors |
+| T-14 | Redacting logger and plain-language error pages | T-15 | ACC-NFR-02 | inspection test of logs and errors |
 | T-15 | Base templates, `tokens.css` (palette plus status tokens, D-18), accessibility baseline, sign-up/sign-in/out pages | T-12 | DSH-NFR-01, ui.md | HTML and contrast tests |
 | T-16 | `TransitionRules` | T-04 | TRK-04 | unit: 36-cell matrix |
 | T-17 | `ApplicationService` create/get/list with duplicate handling | T-10, T-16, T-04 | TRK-01, TRK-03, TRK-05.6, TRK-07 | unit + threaded integration |
 | T-18 | `ApplicationService` update/delete, `change_status` | T-17 | TRK-02, TRK-04.3–04.6 | integration |
 | T-19 | `DateViews` and `StalledService`, threshold setting | T-17, T-02 | TRK-05, TRK-06 | unit with fixed clock |
-| T-20 | **MCP spike**: FastMCP mounted at `/mcp` with the combined lifespan, one read tool, token verifier carrying `user_id`, Kiro connects through `${HUNTFLOW_TOKEN}`, `ask` rule prompts for `add_application` in Supervised and "Approve for me" modes | T-12 | MCP-02.8, R-01, DEC-14 | recorded in `docs/verification/mcp-approval.md` |
-| T-21 | `TokenService` and token settings page | T-12 | MCP-01, MCP-NFR-01.1 | integration |
-| T-22 | MCP token verifier (D-17), Origin guard, error mapping, tool registry test | T-20, T-21 | MCP-02 | MCP negative tests |
-| T-23 | Tools `list_applications`, `list_stalled`, `list_upcoming`, `add_application` | T-22, T-17, T-19 | MCP-03–06 | MCP contract tests |
-| T-24 | Application web routes and templates (new, detail, edit, status, delete confirm) | T-18, T-15 | TRK-01.2, TRK-02, TRK-04.2 | integration |
+| T-20 | **MCP spike**: FastMCP mounted at `/mcp` with the combined lifespan, one read tool, token verifier carrying `user_id`, Kiro connects through `${HUNTFLOW_TOKEN}` | T-21, T-17 | MCP-02.2, R-01 | recorded in `docs/verification/mcp-approval.md` |
+| T-21 | `TokenService` and token settings page | T-12, T-15 | MCP-01, MCP-NFR-01.1 | integration |
+| T-22 | MCP token verifier (D-17), Origin guard, error mapping | T-20, T-21 | MCP-02 | MCP negative tests |
+| T-23 | Tools `list_applications`, `list_stalled`, `list_upcoming`, `add_application`; registry test; `ask` rule prompts for `add_application` in Supervised and "Approve for me" modes | T-22, T-17, T-19 | MCP-02.5–02.9, MCP-03–06, DEC-14 | MCP contract tests; approval recorded in `docs/verification/mcp-approval.md` |
+| T-24 | Application web routes and templates (new, detail, edit, status, delete confirm) | T-18, T-19, T-15 | TRK-01.2, TRK-02, TRK-04.2 | integration |
 | T-25 | Dashboard service, routes, HTMX fragments, empty and error states | T-19, T-24 | DSH-01, DSH-02, TRK-NFR-01.2 | integration, including tracker and dashboard with no MCP client and outbound network blocked |
 | T-26 | Account deletion page and transaction, cascade test over all tables | T-18, T-21 | ACC-03 | integration |
 | T-27 | Cross-user negative suite (web and MCP) | T-23, T-25 | ACC-04, MCP-NFR-01.3 | integration |
@@ -82,14 +82,15 @@ Course dates: Skill 28 Dec 2026, Beta 4 Jan 2027, Final 11 Jan 2027. Wave 1 must
 flowchart LR
   T01[T-01 skeleton] --> T03[T-03 DB base] --> T10[T-10 models]
   T10 --> T11[T-11 accounts] --> T12[T-12 sessions] --> T13[T-13 CSRF]
-  T12 --> T20[T-20 MCP spike] --> T22[T-22 MCP auth]
-  T12 --> T21[T-21 tokens] --> T22
+  T12 --> T15[T-15 base pages] --> T21[T-21 tokens] --> T20[T-20 MCP spike] --> T22[T-22 MCP auth]
   T10 --> T17[T-17 create/list]
   T16[T-16 transitions] --> T17 --> T18[T-18 update/delete/status]
   T17 --> T19[T-19 dates + stalled]
+  T17 --> T20
   T22 --> T23[T-23 four tools]
   T17 --> T23
   T19 --> T23
+  T15 --> T24
   T18 --> T24[T-24 web routes] --> T25[T-25 dashboard]
   T19 --> T25
   T23 --> T27[T-27 isolation suite]
@@ -99,6 +100,20 @@ flowchart LR
   T27 --> T60[T-60 beta]
   T29 --> T60
 ```
+
+## Beta order (one person, 31 December – 4 January)
+
+The Wave 1 tasks sit in four specs. This is the order to run them in, one at a time. *Skill* means: run that command first, approve the plan, commit the failing tests, then start the task.
+
+| Day | Order |
+| --- | --- |
+| Thu 31 Dec | T-02, T-03, T-05, T-06 (confirm the hooks in Kiro), T-10, T-11 |
+| Fri 1 Jan | T-12 (*Skill* `ACC-NFR-01`), T-13, T-15, T-14, T-17 (*Skill* `TRK-03`), T-21, T-20 |
+| Sat 2 Jan | T-18, T-19 (*Skill* `TRK-06`), T-24, T-25, T-22, T-23 (*Skill* `MCP-06`) |
+| Sun 3 Jan | T-26, T-27 (written with the Skill), T-28, T-29, T-60 |
+| Mon 4 Jan | Last fixes and submission |
+
+If time runs short, T-28 moves to the final phase first and is listed as remaining work. T-27 does not move: it proves the isolation the beta claims.
 
 ## Waves and rule of progress
 

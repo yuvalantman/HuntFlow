@@ -23,6 +23,7 @@ inclusion: always
 | `mcp_server/` | FastMCP tool definitions: authenticate, validate, delegate to services. |
 | `migrations/` | Alembic migrations. |
 | `tests/unit/`, `tests/integration/`, `tests/fixtures/` | Tests and shareable sample data. |
+| `scripts/` | Developer scripts: hook checks, demo seed, measurements. |
 | `diagrams/` | PlantUML sources. |
 | `docs/third-party.md` | Licence and terms records for dependencies and integrations. |
 | `docs/verification/` | Recorded checks and the generated traceability report. |

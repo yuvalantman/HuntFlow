@@ -230,3 +230,8 @@ docs/course/
 
 # Course slides (local reference only, not committed)
 course_slides/
+
+# HuntFlow local database
+*.db
+*.db-shm
+*.db-wal

@@ -610,7 +610,7 @@ The deployment diagram `diagrams/deployment.puml` stays authoritative. Design ad
   ```
 
   Each user exports `HUNTFLOW_TOKEN` and adds it to Kiro's **Mcp Approved Env Vars** setting, because Kiro only expands approved variables. `autoApprove` never lists a create tool (later it adds `search_matches` only).
-- **Approval for create tools.** `autoApprove` alone is not enough: Kiro's "Approve for me" mode and trust-all can run tools that are not auto-approved without prompting. The README therefore also prescribes a Kiro permission rule with effect `ask` for `huntflow/add_application` (and later `huntflow/track_posting`, `huntflow/submit_email_update`). In Kiro, ask takes precedence over allow and over the trust classifier, so the prompt appears in every mode. The demo uses Supervised mode. The DEC-14 check (T-20) records the Kiro version, the mode, the rule file, the prompt seen, and a declined call that never reached the server.
+- **Approval for create tools.** `autoApprove` alone is not enough: Kiro's "Approve for me" mode and trust-all can run tools that are not auto-approved without prompting. The README therefore also prescribes a Kiro permission rule with effect `ask` for `huntflow/add_application` (and later `huntflow/track_posting`, `huntflow/submit_email_update`). In Kiro, ask takes precedence over allow and over the trust classifier, so the prompt appears in every mode. The demo uses Supervised mode. The DEC-14 check (T-23) records the Kiro version, the mode, the rule file, the prompt seen, and a declined call that never reached the server.
 - **Backup**: the whole state is `huntflow.db`; `sqlite3 huntflow.db ".backup backup.db"` is documented. Project source is backed up through GitHub, as the course requires.
 - **Fixture data**: `scripts/seed_demo.py` creates a synthetic user and applications for the demo and for the DEC-12 performance check (500 applications).
 
@@ -693,4 +693,4 @@ Resolved by the team on 21 December 2026:
 2. Session lifetime: 14 days absolute (D-16).
 3. CSRF mechanism (D-03) and reminder storage (D-06): confirmed as designed.
 
-Still open: DEC-08 (job source) and DEC-14 (Gmail MCP server choice and the Kiro approval check) stay open until their waves start. The Kiro approval check is performed in T-20.
+Still open: DEC-08 (job source) and DEC-14 (Gmail MCP server choice and the Kiro approval check) stay open until their waves start. The Kiro approval check is performed in T-23.
