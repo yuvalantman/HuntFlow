@@ -248,6 +248,7 @@ erDiagram
 | `applications` | `CHECK(status IN ('Saved','Applied','Interviewing','Offer','Rejected','Withdrawn'))` | TRK-04.1 |
 | `applications` | `CHECK(portal_url IS NULL OR portal_url LIKE 'http%')` (belt and braces; validator is the authority) | TRK-07.1 |
 | `applications` | index `(user_id, status)`; index `(user_id, deadline)`; index `(user_id, reminder_date)` | DSH-NFR-02 |
+| `web_sessions` | index `(user_id)`, for deleting a user's sessions | ACC-03.4 |
 | `mcp_tokens` | `UNIQUE(token_hash)`; index `(user_id)` | MCP-01 |
 | `user_settings` | `CHECK(stalled_days BETWEEN 1 AND 365)` | TRK-06.2 |
 | `postings` (W2) | `UNIQUE(user_id, source_id)` | DSC-02.4 |

@@ -34,7 +34,7 @@ Task IDs match [task-plan.md](../../../docs/design/task-plan.md). Wave 0 foundat
   - The files are written; done when both hooks are seen running in Kiro
   - _Requirements: conventions.md (workflow)_
 
-- [ ] 7. T-10 Models and migration 001
+- [x] 7. T-10 Models and migration 001
   - `users`, `web_sessions`, `mcp_tokens` (no `last_used_at`), `user_settings`, `applications` with the constraints and indexes in design overview §4.2
   - `migrations/env.py` must import the models. There is no `alembic.ini`, so run Alembic through `app/migrate.py`
   - Integration tests run on a database built by the migration, not by `create_all`: each constraint rejects a bad row; each table holds only the designed columns; Alembic finds no difference between models and migration
