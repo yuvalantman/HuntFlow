@@ -25,7 +25,7 @@ Task IDs match [task-plan.md](../../../docs/design/task-plan.md). Wave 0 foundat
   - Unit tests with the DEC-01 and DEC-03 examples
   - _Requirements: TRK-03, TRK-05.6, TRK-07.1, TRK-07.2, ACC-01.2_
 
-- [ ] 5. T-05 Architecture test: `app/services` imports neither `fastapi`, `fastmcp` nor `jinja2`
+- [x] 5. T-05 Architecture test: `app/services` imports neither `fastapi`, `fastmcp` nor `jinja2`
   - Parse the imports with `ast`. Show that the test can fail: add a forbidden import, run it, then remove the import
   - _Requirements: conventions.md (layers)_
 

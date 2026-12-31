@@ -56,6 +56,18 @@
         "chatSessionId": "sess_d8671abb-12b8-48ea-ac17-ad6e90084aa0",
         "timestamp": 1798732758498
       }
+    ],
+    "5. T-05 Architecture test: `app/services` imports neither `fastapi`, `fastmcp` nor `jinja2`": [
+      {
+        "executionId": "8b29b64a-fe8a-4f06-a534-f69ed1f7d8ee",
+        "chatSessionId": "sess_7a80d495-3f96-40bb-92e3-7debdf838021",
+        "timestamp": 1798732869417
+      },
+      {
+        "executionId": "8b29b64a-fe8a-4f06-a534-f69ed1f7d8ee",
+        "chatSessionId": "sess_7a80d495-3f96-40bb-92e3-7debdf838021",
+        "timestamp": 1798732961050
+      }
     ]
   }
 }
